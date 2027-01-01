@@ -10,7 +10,7 @@
 
 **「並非所有能被數出來的東西都算數，也並非所有算數的東西都能被數出來。」**  
 *"Not everything that can be counted counts, and not everything that counts can be counted."*  
-<sub>—— William Bruce Cameron, <i>Informal Sociology</i> (1963)（常被誤傳為愛因斯坦名言）</sub>
+<sub>—— William Bruce Cameron, <i>Informal Sociology</i> (1963)</sub>
 
 </div>
 
