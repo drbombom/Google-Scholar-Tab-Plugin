@@ -1,14 +1,18 @@
 {
   "manifest_version": 3,
   "name": "Google Scholar 新分頁儀表板",
-  "version": "4.0",
-  "description": "在新分頁即時顯示 Google Scholar 引用指標、完整歷年雙軸引用／發表趨勢圖、頭像、今日新增追蹤與共同作者快速切換。",
+  "version": "4.5",
+  "description": "在新分頁即時顯示 Google Scholar 引用指標、完整歷年雙軸趨勢圖、共同作者快速切換，以及支援多 Program 與 JSON 批次匯入的研討會倒數計時器。",
   "permissions": [
     "storage",
     "alarms"
   ],
   "host_permissions": [
     "https://scholar.google.com/*"
+  ],
+  "optional_host_permissions": [
+    "https://*/*",
+    "http://*/*"
   ],
   "background": {
     "service_worker": "background.js"

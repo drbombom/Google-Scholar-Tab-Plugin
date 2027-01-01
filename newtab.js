@@ -1,4 +1,295 @@
 let isSwitchingScholar = false;
+let conferencesState = [];
+const expandedConfIds = new Set();
+let hasUserToggledConf = false;
+
+// 預設 7 大研討會與各 Program 截稿／重要時程（可透過 JSON 批次匯入，或點 ✎ 個別編輯）
+const DEFAULT_CONFERENCES = [
+  {
+    "id": "ahs-2027",
+    "name": "ACM AHs 2027",
+    "url": "https://augmented-humans.org/",
+    "programs": [
+      {
+        "id": "ahs-2027-p0",
+        "label": "Full / Short Papers",
+        "deadline": "2026-11-19"
+      },
+      {
+        "id": "ahs-2027-p1",
+        "label": "Posters & Demos",
+        "deadline": "2027-01-15"
+      },
+      {
+        "id": "ahs-2027-p2",
+        "label": "Workshops Proposal",
+        "deadline": "2027-01-18"
+      },
+      {
+        "id": "ahs-2027-p3",
+        "label": "Conference Date",
+        "deadline": "2027-03-07"
+      }
+    ]
+  },
+  {
+    "id": "ieee-vr-2027",
+    "name": "IEEE VR 2027",
+    "url": "https://ieeevr.org/2027/",
+    "programs": [
+      {
+        "id": "ieee-vr-2027-p0",
+        "label": "Abstract Submission",
+        "deadline": "2026-08-24"
+      },
+      {
+        "id": "ieee-vr-2027-p1",
+        "label": "Papers Submission",
+        "deadline": "2026-08-31"
+      },
+      {
+        "id": "ieee-vr-2027-p2",
+        "label": "Tutorials",
+        "deadline": "2026-12-09"
+      },
+      {
+        "id": "ieee-vr-2027-p3",
+        "label": "Conference Date",
+        "deadline": "2027-02-27"
+      }
+    ]
+  },
+  {
+    "id": "sigchi-2027",
+    "name": "ACM SIGCHI 2027",
+    "url": "https://chi2027.acm.org/",
+    "programs": [
+      {
+        "id": "sigchi-2027-p0",
+        "label": "Full Papers",
+        "deadline": "2026-09-10"
+      },
+      {
+        "id": "sigchi-2027-p1",
+        "label": "Workshops (Organizer)",
+        "deadline": "2026-10-01"
+      },
+      {
+        "id": "sigchi-2027-p2",
+        "label": "Meet-Ups (Organizer)",
+        "deadline": "2026-10-01"
+      },
+      {
+        "id": "sigchi-2027-p3",
+        "label": "Panels",
+        "deadline": "2026-11-19"
+      },
+      {
+        "id": "sigchi-2027-p4",
+        "label": "Digital Experience Comp.",
+        "deadline": "2026-12-04"
+      },
+      {
+        "id": "sigchi-2027-p5",
+        "label": "Journals",
+        "deadline": "2027-01-14"
+      },
+      {
+        "id": "sigchi-2027-p6",
+        "label": "Posters",
+        "deadline": "2027-01-21"
+      },
+      {
+        "id": "sigchi-2027-p7",
+        "label": "Interactive Demos",
+        "deadline": "2027-01-21"
+      },
+      {
+        "id": "sigchi-2027-p8",
+        "label": "Student Research Comp.",
+        "deadline": "2027-01-21"
+      },
+      {
+        "id": "sigchi-2027-p9",
+        "label": "Dissertation Roundtable",
+        "deadline": "2027-01-21"
+      },
+      {
+        "id": "sigchi-2027-p10",
+        "label": "Conference Date",
+        "deadline": "2027-05-10"
+      }
+    ]
+  },
+  {
+    "id": "siggraph-2027",
+    "name": "ACM SIGGRAPH 2027",
+    "url": "https://s2027.siggraph.org/",
+    "programs": [
+      {
+        "id": "siggraph-2027-p0",
+        "label": "Technical Papers (Form)",
+        "deadline": "2027-01-21"
+      },
+      {
+        "id": "siggraph-2027-p1",
+        "label": "Technical Papers (Full)",
+        "deadline": "2027-01-28"
+      },
+      {
+        "id": "siggraph-2027-p2",
+        "label": "Art Gallery",
+        "deadline": "2027-02-02"
+      },
+      {
+        "id": "siggraph-2027-p3",
+        "label": "Technical Workshops",
+        "deadline": "2027-02-02"
+      },
+      {
+        "id": "siggraph-2027-p4",
+        "label": "Emerging Technologies",
+        "deadline": "2027-02-23"
+      },
+      {
+        "id": "siggraph-2027-p5",
+        "label": "Immersive Pavilion",
+        "deadline": "2027-02-23"
+      },
+      {
+        "id": "siggraph-2027-p6",
+        "label": "Real-Time Live!",
+        "deadline": "2027-02-23"
+      },
+      {
+        "id": "siggraph-2027-p7",
+        "label": "Talks",
+        "deadline": "2027-02-23"
+      },
+      {
+        "id": "siggraph-2027-p8",
+        "label": "Courses",
+        "deadline": "2027-02-23"
+      },
+      {
+        "id": "siggraph-2027-p9",
+        "label": "Production Sessions",
+        "deadline": "2027-02-23"
+      },
+      {
+        "id": "siggraph-2027-p10",
+        "label": "Games",
+        "deadline": "2027-02-23"
+      },
+      {
+        "id": "siggraph-2027-p11",
+        "label": "Posters",
+        "deadline": "TBA"
+      },
+      {
+        "id": "siggraph-2027-p12",
+        "label": "Conference Date",
+        "deadline": "2027-08-08"
+      }
+    ]
+  },
+  {
+    "id": "ieee-ismar-2027",
+    "name": "IEEE ISMAR 2027",
+    "url": "https://www.ieeeismar.net/2027/",
+    "programs": [
+      {
+        "id": "ieee-ismar-2027-p0",
+        "label": "Abstract (Tentative)",
+        "deadline": "2027-03-08"
+      },
+      {
+        "id": "ieee-ismar-2027-p1",
+        "label": "Full Papers (Tentative)",
+        "deadline": "2027-03-15"
+      },
+      {
+        "id": "ieee-ismar-2027-p2",
+        "label": "Workshops & Tutorials",
+        "deadline": "TBA"
+      },
+      {
+        "id": "ieee-ismar-2027-p3",
+        "label": "Posters & Demos",
+        "deadline": "TBA"
+      },
+      {
+        "id": "ieee-ismar-2027-p4",
+        "label": "Conference Date",
+        "deadline": "2027-10-11"
+      }
+    ]
+  },
+  {
+    "id": "siggraph-asia-2027",
+    "name": "ACM SIGGRAPH ASIA 2027",
+    "url": "https://asia.siggraph.org/2026/about-the-event/siggraph-asia-2027/",
+    "programs": [
+      {
+        "id": "siggraph-asia-2027-p0",
+        "label": "Technical Papers",
+        "deadline": "TBA"
+      },
+      {
+        "id": "siggraph-asia-2027-p1",
+        "label": "Emerging Technologies",
+        "deadline": "TBA"
+      },
+      {
+        "id": "siggraph-asia-2027-p2",
+        "label": "XR",
+        "deadline": "TBA"
+      },
+      {
+        "id": "siggraph-asia-2027-p3",
+        "label": "Posters",
+        "deadline": "TBA"
+      },
+      {
+        "id": "siggraph-asia-2027-p4",
+        "label": "Conference Date",
+        "deadline": "2027-11-30"
+      }
+    ]
+  },
+  {
+    "id": "acm-vrst-2027",
+    "name": "ACM VRST 2027",
+    "url": "https://vrst.acm.org/",
+    "programs": [
+      {
+        "id": "acm-vrst-2027-p0",
+        "label": "Abstract Submission",
+        "deadline": "TBA"
+      },
+      {
+        "id": "acm-vrst-2027-p1",
+        "label": "Full Papers",
+        "deadline": "TBA"
+      },
+      {
+        "id": "acm-vrst-2027-p2",
+        "label": "Posters & Demos",
+        "deadline": "TBA"
+      },
+      {
+        "id": "acm-vrst-2027-p3",
+        "label": "Workshops",
+        "deadline": "TBA"
+      },
+      {
+        "id": "acm-vrst-2027-p4",
+        "label": "Conference Date",
+        "deadline": "TBA"
+      }
+    ]
+  }
+];
 
 function formatNumber(val) {
   if (val === undefined || val === null || val === "-") return "-";
@@ -15,9 +306,6 @@ function escapeHtml(str) {
     .replace(/'/g, "&#39;");
 }
 
-/**
- * 驗證 Google Scholar 主頁網址，僅允許 https://scholar.google.com/
- */
 function sanitizeScholarUrl(url, userId) {
   if (typeof url === "string" && /^https:\/\/scholar\.google\.com\//i.test(url)) {
     return url;
@@ -28,11 +316,13 @@ function sanitizeScholarUrl(url, userId) {
     : "https://scholar.google.com/";
 }
 
-/**
- * 驗證頭像網址，僅允許 HTTPS
- */
 function sanitizePhotoUrl(url) {
   return typeof url === "string" && /^https:\/\//i.test(url) ? url : "";
+}
+
+function sanitizeHttpUrl(url) {
+  const trimmed = String(url || "").trim();
+  return /^https?:\/\//i.test(trimmed) ? trimmed : "";
 }
 
 function showError(msg) {
@@ -46,9 +336,6 @@ function showError(msg) {
   }
 }
 
-/**
- * 統一封裝背景訊息通訊與錯誤處理
- */
 function sendBgMessage(payload, { onSuccess, onError, onFinally, retryMsg } = {}) {
   chrome.runtime.sendMessage(payload, (response) => {
     if (typeof onFinally === "function") onFinally();
@@ -60,6 +347,827 @@ function sendBgMessage(payload, { onSuccess, onError, onFinally, retryMsg } = {}
     if (typeof onSuccess === "function") onSuccess(response);
   });
 }
+
+/* =========================================================
+ * 左側：研討會多 Program 倒數計時器 ＋ JSON 批次設定
+ * ========================================================= */
+
+function cloneDefaultConferences() {
+  return DEFAULT_CONFERENCES.map((c) => ({
+    ...c,
+    programs: c.programs.map((p) => ({ ...p }))
+  }));
+}
+
+function normalizeIsoDate(raw) {
+  const str = String(raw || "").trim();
+  const m = str.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);
+  if (!m) return "";
+  const y = parseInt(m[1], 10);
+  const mo = parseInt(m[2], 10);
+  const d = parseInt(m[3], 10);
+  const dt = new Date(y, mo - 1, d);
+  if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== d) return "";
+  return `${y}-${String(mo).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+}
+
+function isTbaValue(raw) {
+  const str = String(raw || "").trim();
+  return !str || /^(tba|tbd)$/i.test(str);
+}
+
+function normalizeDeadlineValue(raw) {
+  const str = String(raw || "").trim();
+  if (/^(tba|tbd)$/i.test(str)) return "TBA";
+  return normalizeIsoDate(str);
+}
+
+/**
+ * 產生可一鍵複製貼給 Gemini / AI 的提示詞與 JSON 格式範本
+ */
+function buildAiPromptTemplate() {
+  const currentNames = (conferencesState.length > 0 ? conferencesState : DEFAULT_CONFERENCES)
+    .map((c) => `- ${c.name}`)
+    .join("\n");
+
+  const schemaExample = [
+    {
+      name: "IEEE ISMAR 2027",
+      url: "https://www.ieeeismar.net/2027/",
+      programs: [
+        { label: "Abstract (Tentative)", deadline: "2027-03-08" },
+        { label: "Full Papers (Tentative)", deadline: "2027-03-15" },
+        { label: "Workshops & Tutorials", deadline: "TBA" },
+        { label: "Posters & Demos", deadline: "TBA" },
+        { label: "Conference Date", deadline: "2027-10-11" }
+      ]
+    }
+  ];
+
+  return [
+    '請幫我查詢以下研討會的最新官方網址與各個 Program 的「投稿截止日期」（如 Abstract、Full Papers、Workshops、Posters & Demos、Doctoral Consortium、Immersive Pavilion、Emerging Technologies、XR 等），並在每個研討會加上一筆 label 為 "Conference Date"（研討會第一天開幕日期）。只需要投稿截止日期與 Conference Date，不要包含通知日（Notification）、修訂稿（Revised）或 Camera-Ready。若官網尚未公告請填寫 "TBA"，並嚴格只輸出符合下方格式的純 JSON 陣列（不要加上註解）：',
+    "",
+    "目標研討會清單（可自行增減）：",
+    currentNames,
+    "",
+    "格式規範：",
+    "1. 最外層為 JSON 陣列（Array），每個元素代表一場研討會。",
+    "2. 欄位說明：",
+    '   - "name": 研討會名稱（字串，必填）',
+    '   - "url": 官方網站網址（https:// 開頭字串，選填）',
+    '   - "programs": 陣列（必填），內含多個 { "label": "Program 名稱", "deadline": "YYYY-MM-DD" 或 "TBA" }',
+    '3. deadline 可為 YYYY-MM-DD（或 YYYY/MM/DD）格式，若官網尚未公告確切日期請直接填寫 "TBA"。',
+    '4. 每場研討會只列出投稿截止日期，並額外加上一筆 { "label": "Conference Date", "deadline": "YYYY-MM-DD" 或 "TBA" }。',
+    "",
+    "JSON 範例：",
+    "```json",
+    JSON.stringify(schemaExample, null, 2),
+    "```"
+  ].join("\n");
+}
+
+/**
+ * 匯出乾淨的 JSON 字串（去除內部 id 欄位，方便閱讀與編輯）
+ */
+function serializeConferencesForExport(list) {
+  const clean = (Array.isArray(list) ? list : []).map((c) => ({
+    name: c.name || "",
+    url: c.url || "",
+    programs: (Array.isArray(c.programs) ? c.programs : []).map((p) => ({
+      label: p.label || "",
+      deadline: p.deadline || ""
+    }))
+  }));
+  return JSON.stringify(clean, null, 2);
+}
+
+/**
+ * 解析並驗證使用者／AI 提供的 JSON 設定（支援自動移除 Markdown 程式碼區塊）
+ */
+function parseConferencesJson(rawText) {
+  let text = String(rawText || "").trim();
+  if (!text) {
+    return { error: "請先貼上 JSON 內容或讀取 .json 檔案。" };
+  }
+
+  // 自動去除 ```json ... ``` 或 ``` ... ``` 包裹
+  const fenceMatch = text.match(/```(?:json)?\s*([\s\S]*?)\s*```/i);
+  if (fenceMatch) {
+    text = fenceMatch[1].trim();
+  }
+
+  let parsed;
+  try {
+    parsed = JSON.parse(text);
+  } catch (err) {
+    return { error: `JSON 語法錯誤：${err.message}` };
+  }
+
+  const rawList = Array.isArray(parsed)
+    ? parsed
+    : (parsed && Array.isArray(parsed.conferences) ? parsed.conferences : null);
+
+  if (!rawList || rawList.length === 0) {
+    return { error: "JSON 最外層必須是非空的陣列（或包含 conferences 陣列的物件）。" };
+  }
+
+  const nowTs = Date.now();
+  const normalized = [];
+
+  for (let i = 0; i < rawList.length; i++) {
+    const item = rawList[i];
+    if (!item || typeof item !== "object") {
+      return { error: `第 ${i + 1} 筆資料格式不正確，應為物件。` };
+    }
+
+    const name = String(item.name || "").trim();
+    if (!name) {
+      return { error: `第 ${i + 1} 筆資料缺少必填欄位 "name"。` };
+    }
+
+    const url = item.url ? sanitizeHttpUrl(item.url) : "";
+    const programs = [];
+
+    if (Array.isArray(item.programs) && item.programs.length > 0) {
+      item.programs.forEach((p, j) => {
+        if (!p || typeof p !== "object") return;
+        const label = String(p.label || p.name || "截稿日期").trim();
+        const rawDeadline = p.deadline !== undefined ? p.deadline : (p.date !== undefined ? p.date : "");
+        const deadline = rawDeadline === "" ? "TBA" : normalizeDeadlineValue(rawDeadline);
+        if (deadline) {
+          programs.push({
+            id: typeof p.id === "string" && p.id.trim() ? p.id.trim() : `prog-${nowTs}-${i}-${j}`,
+            label,
+            deadline
+          });
+        }
+      });
+    } else if (item.deadline !== undefined) {
+      const deadline = item.deadline === "" ? "TBA" : normalizeDeadlineValue(item.deadline);
+      if (deadline) {
+        programs.push({
+          id: `prog-${nowTs}-${i}-0`,
+          label: String(item.note || "截稿日期").trim(),
+          deadline
+        });
+      }
+    }
+
+    if (programs.length === 0) {
+      return { error: `「${name}」沒有有效的截稿日期（請使用 YYYY-MM-DD 或 "TBA"）。` };
+    }
+
+    normalized.push({
+      id: typeof item.id === "string" && item.id.trim() ? item.id.trim() : `conf-${nowTs}-${i}`,
+      name,
+      url,
+      programs
+    });
+  }
+
+  return { data: normalized };
+}
+
+function migrateConferences(list) {
+  if (!Array.isArray(list) || list.length === 0) {
+    return { data: cloneDefaultConferences(), changed: true };
+  }
+  const defaultById = new Map(DEFAULT_CONFERENCES.map((c) => [c.id, c]));
+  let changed = false;
+
+  const migrated = list.map((item) => {
+    if (Array.isArray(item.programs) && item.programs.length > 0) {
+      return item;
+    }
+    changed = true;
+    const def = defaultById.get(item.id);
+    if (def) {
+      return {
+        id: item.id,
+        name: item.name || def.name,
+        url: item.url || def.url,
+        programs: def.programs.map((p) => ({ ...p }))
+      };
+    }
+    return {
+      id: item.id || `conf-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      name: item.name || "未命名研討會",
+      url: item.url || "",
+      programs: [
+        {
+          id: `prog-${Date.now()}`,
+          label: item.note || "截稿日期",
+          deadline: item.deadline || ""
+        }
+      ]
+    };
+  });
+
+  return { data: migrated, changed };
+}
+
+function parseDeadlineEndMs(dateStr) {
+  const m = String(dateStr || "").match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);
+  if (!m) return NaN;
+  return new Date(parseInt(m[1], 10), parseInt(m[2], 10) - 1, parseInt(m[3], 10), 23, 59, 59, 999).getTime();
+}
+
+function formatDisplayDate(dateStr, short = false) {
+  const iso = normalizeIsoDate(dateStr);
+  if (!iso) return String(dateStr || "").replace(/-/g, "/");
+  const slashDate = iso.replace(/-/g, "/");
+  return short ? slashDate.slice(5) : slashDate;
+}
+
+function getCountdownInfo(dateStr) {
+  if (isTbaValue(dateStr)) {
+    return { diffMs: Infinity, expired: false, isTba: true, text: "TBA", level: "tba" };
+  }
+  const endMs = parseDeadlineEndMs(dateStr);
+  if (Number.isNaN(endMs)) {
+    return { diffMs: Infinity, expired: false, isTba: true, text: "TBA", level: "tba" };
+  }
+  const diffMs = endMs - Date.now();
+  if (diffMs < 0) {
+    return { diffMs, expired: true, isTba: false, text: "已截止", level: "expired" };
+  }
+
+  const totalHours = Math.floor(diffMs / 3600000);
+  const days = Math.floor(totalHours / 24);
+  const hours = totalHours % 24;
+
+  let text;
+  if (days === 0) {
+    const mins = Math.max(1, Math.floor((diffMs % 3600000) / 60000));
+    text = hours > 0 ? `剩 ${hours}時${mins}分` : `剩 ${mins} 分`;
+  } else if (days <= 7) {
+    text = `剩 ${days}天${hours}時`;
+  } else {
+    text = `剩 ${days} 天`;
+  }
+
+  let level = "normal";
+  if (days <= 14) level = "urgent";
+  else if (days <= 30) level = "soon";
+
+  return { diffMs, expired: false, isTba: false, text, level };
+}
+
+function getProgramSortRank(info) {
+  if (!info.expired && !info.isTba) return 0; // 有明確日期且未截止
+  if (info.isTba) return 1;                   // TBA 尚未公告
+  return 2;                                   // 已截止
+}
+
+function sortProgramsWithInfo(programs) {
+  return (Array.isArray(programs) ? programs : [])
+    .map((prog, origIdx) => ({ prog, info: getCountdownInfo(prog.deadline), origIdx }))
+    .sort((a, b) => {
+      const rankDiff = getProgramSortRank(a.info) - getProgramSortRank(b.info);
+      if (rankDiff !== 0) return rankDiff;
+      if (a.info.isTba) return a.origIdx - b.origIdx;
+      if (a.info.expired) return b.info.diffMs - a.info.diffMs;
+      return a.info.diffMs - b.info.diffMs;
+    });
+}
+
+function saveConferences(list) {
+  conferencesState = list;
+  chrome.storage.local.set({ scholarConferences: list });
+  renderConferences();
+}
+
+function addProgramEditorRow(label = "", deadline = "") {
+  const editor = document.getElementById("conf-programs-editor");
+  if (!editor) return;
+
+  const row = document.createElement("div");
+  row.className = "prog-edit-row";
+
+  const nameInput = document.createElement("input");
+  nameInput.type = "text";
+  nameInput.className = "prog-label-input";
+  nameInput.placeholder = "Program（如 Full Papers）";
+  nameInput.value = label;
+
+  const dateInput = document.createElement("input");
+  dateInput.type = "date";
+  dateInput.className = "prog-date-input";
+  dateInput.title = "留空即為 TBA（尚未公告）";
+  dateInput.value = isTbaValue(deadline) ? "" : deadline;
+
+  const removeBtn = document.createElement("button");
+  removeBtn.type = "button";
+  removeBtn.className = "prog-remove-btn";
+  removeBtn.title = "移除此 Program";
+  removeBtn.textContent = "✕";
+  removeBtn.addEventListener("click", () => {
+    row.remove();
+    if (editor.children.length === 0) {
+      addProgramEditorRow("", "");
+    }
+  });
+
+  row.appendChild(nameInput);
+  row.appendChild(dateInput);
+  row.appendChild(removeBtn);
+  editor.appendChild(row);
+}
+
+function closeJsonPanel() {
+  const panel = document.getElementById("conf-json-panel");
+  if (panel) panel.classList.add("hidden");
+}
+
+function openJsonPanel() {
+  closeConfForm();
+  const panel = document.getElementById("conf-json-panel");
+  const textarea = document.getElementById("conf-json-input");
+  const msgEl = document.getElementById("conf-json-msg");
+  if (msgEl) msgEl.classList.add("hidden");
+  if (textarea && !textarea.value.trim()) {
+    textarea.value = serializeConferencesForExport(conferencesState);
+  }
+  panel.classList.remove("hidden");
+  textarea.focus();
+}
+
+function showConfJsonMsg(text, isInfo = false) {
+  const msgEl = document.getElementById("conf-json-msg");
+  if (!msgEl) return;
+  if (!text) {
+    msgEl.classList.add("hidden");
+    return;
+  }
+  msgEl.textContent = text;
+  msgEl.classList.toggle("info", isInfo);
+  msgEl.classList.remove("hidden");
+}
+
+function openConfForm(conf = null) {
+  closeJsonPanel();
+  const formEl = document.getElementById("conf-form");
+  const idInput = document.getElementById("conf-id-input");
+  const urlInput = document.getElementById("conf-url-input");
+  const nameInput = document.getElementById("conf-name-input");
+  const editor = document.getElementById("conf-programs-editor");
+  const delBtn = document.getElementById("delete-conf-btn");
+  const msgEl = document.getElementById("conf-form-msg");
+
+  if (msgEl) msgEl.classList.add("hidden");
+  editor.innerHTML = "";
+
+  if (conf) {
+    idInput.value = conf.id || "";
+    urlInput.value = conf.url || "";
+    nameInput.value = conf.name || "";
+    const progs = Array.isArray(conf.programs) && conf.programs.length > 0
+      ? conf.programs
+      : [{ label: "", deadline: "" }];
+    progs.forEach((p) => addProgramEditorRow(p.label || "", p.deadline || ""));
+    delBtn.classList.remove("hidden");
+  } else {
+    idInput.value = "";
+    urlInput.value = "";
+    nameInput.value = "";
+    addProgramEditorRow("Full Papers", "");
+    addProgramEditorRow("Posters & Demos", "");
+    delBtn.classList.add("hidden");
+  }
+
+  formEl.classList.remove("hidden");
+  urlInput.focus();
+}
+
+function closeConfForm() {
+  const formEl = document.getElementById("conf-form");
+  if (formEl) formEl.classList.add("hidden");
+}
+
+function showConfFormMsg(text, isInfo = false) {
+  const msgEl = document.getElementById("conf-form-msg");
+  if (!msgEl) return;
+  if (!text) {
+    msgEl.classList.add("hidden");
+    return;
+  }
+  msgEl.textContent = text;
+  msgEl.classList.toggle("info", isInfo);
+  msgEl.classList.remove("hidden");
+}
+
+function toggleConfExpand(confId) {
+  hasUserToggledConf = true;
+  if (expandedConfIds.has(confId)) {
+    expandedConfIds.delete(confId);
+  } else {
+    expandedConfIds.add(confId);
+  }
+  renderConferences();
+}
+
+function renderConferences() {
+  const listEl = document.getElementById("conf-list");
+  if (!listEl) return;
+
+  if (!Array.isArray(conferencesState) || conferencesState.length === 0) {
+    listEl.innerHTML = `<div class="coauthors-empty">尚無研討會，點擊上方「＋ 新增」或「JSON」匯入</div>`;
+    return;
+  }
+
+  const sortedConfs = conferencesState
+    .map((conf, origIdx) => {
+      const sortedProgs = sortProgramsWithInfo(conf.programs);
+      const primary = sortedProgs[0] || {
+        prog: { label: "未設 Program", deadline: "TBA" },
+        info: { diffMs: Infinity, expired: false, isTba: true, text: "TBA", level: "tba" }
+      };
+      const allExpired = sortedProgs.length > 0 && sortedProgs.every((p) => p.info.expired);
+      const rank = getProgramSortRank(primary.info);
+      return { conf, sortedProgs, primary, allExpired, rank, origIdx };
+    })
+    .sort((a, b) => {
+      if (a.rank !== b.rank) return a.rank - b.rank;
+      if (a.rank === 1) return a.origIdx - b.origIdx;
+      if (a.rank === 2) return b.primary.info.diffMs - a.primary.info.diffMs;
+      return a.primary.info.diffMs - b.primary.info.diffMs;
+    });
+
+  // 預設自動展開「最快到期」的第一場研討會，其餘先收合
+  if (!hasUserToggledConf && sortedConfs.length > 0) {
+    expandedConfIds.clear();
+    expandedConfIds.add(sortedConfs[0].conf.id);
+  }
+
+  listEl.innerHTML = "";
+  sortedConfs.forEach(({ conf, sortedProgs, primary, allExpired }) => {
+    const isExpanded = expandedConfIds.has(conf.id);
+
+    const item = document.createElement("div");
+    item.className = `conf-item${isExpanded ? " expanded" : ""}${allExpired ? " expired" : ""}`;
+    item.title = isExpanded ? "點擊區塊收合細部 Program" : "點擊區塊展開所有 Program";
+    item.addEventListener("click", (e) => {
+      if (e.target.closest("a.conf-link, .conf-edit-btn")) return;
+      toggleConfExpand(conf.id);
+    });
+
+    const head = document.createElement("div");
+    head.className = "conf-head";
+
+    const headLeft = document.createElement("div");
+    headLeft.className = "conf-head-left";
+
+    const toggleBtn = document.createElement("button");
+    toggleBtn.type = "button";
+    toggleBtn.className = "conf-toggle-btn";
+    toggleBtn.textContent = isExpanded ? "▾" : "▸";
+    toggleBtn.title = isExpanded ? "收合細部 Program" : "展開所有 Program";
+    headLeft.appendChild(toggleBtn);
+
+    const safeUrl = sanitizeHttpUrl(conf.url);
+    if (safeUrl) {
+      const link = document.createElement("a");
+      link.className = "conf-link";
+      link.href = safeUrl;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = conf.name || "未命名研討會";
+      link.title = `前往 ${safeUrl}`;
+      headLeft.appendChild(link);
+    } else {
+      const span = document.createElement("span");
+      span.className = "conf-link no-url";
+      span.textContent = conf.name || "未命名研討會";
+      headLeft.appendChild(span);
+    }
+
+    const headRight = document.createElement("div");
+    headRight.className = "conf-head-right";
+
+    const editBtn = document.createElement("button");
+    editBtn.type = "button";
+    editBtn.className = "conf-edit-btn";
+    editBtn.title = "編輯研討會與各 Program 時間";
+    editBtn.textContent = "✎";
+    editBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      openConfForm(conf);
+    });
+    headRight.appendChild(editBtn);
+
+    head.appendChild(headLeft);
+    head.appendChild(headRight);
+    item.appendChild(head);
+
+    if (isExpanded) {
+      const progsWrap = document.createElement("div");
+      progsWrap.className = "conf-programs-list";
+
+      sortedProgs.forEach(({ prog, info }, idx) => {
+        const row = document.createElement("div");
+        row.className = `prog-row${idx === 0 && !info.expired && !info.isTba ? " next-up" : ""}${info.expired ? " expired" : ""}`;
+
+        const infoDiv = document.createElement("div");
+        infoDiv.className = "prog-info";
+
+        const pName = document.createElement("div");
+        pName.className = "prog-name";
+        pName.textContent = prog.label || "截稿日期";
+
+        const pDate = document.createElement("div");
+        pDate.className = "prog-date";
+        pDate.textContent = info.isTba ? "尚未公告" : (formatDisplayDate(prog.deadline, false) || "尚未公告");
+
+        infoDiv.appendChild(pName);
+        infoDiv.appendChild(pDate);
+
+        const badge = document.createElement("span");
+        badge.className = `conf-badge ${info.level}`;
+        badge.textContent = info.text;
+
+        row.appendChild(infoDiv);
+        row.appendChild(badge);
+        progsWrap.appendChild(row);
+      });
+
+      item.appendChild(progsWrap);
+    } else {
+      const summary = document.createElement("div");
+      summary.className = "conf-summary";
+
+      const labelEl = document.createElement("span");
+      labelEl.className = "conf-summary-label";
+      const dateSuffix = !primary.info.isTba && primary.prog.deadline
+        ? ` (${formatDisplayDate(primary.prog.deadline, true)})`
+        : "";
+      labelEl.textContent = `${primary.prog.label || "截稿"}${dateSuffix}`;
+
+      const badge = document.createElement("span");
+      badge.className = `conf-badge ${primary.info.level}`;
+      badge.textContent = primary.info.text;
+
+      summary.appendChild(labelEl);
+      summary.appendChild(badge);
+      item.appendChild(summary);
+    }
+
+    listEl.appendChild(item);
+  });
+}
+
+function initConferencesUI() {
+  const jsonBtn = document.getElementById("json-conf-btn");
+  const jsonPanel = document.getElementById("conf-json-panel");
+  const jsonTextarea = document.getElementById("conf-json-input");
+  const copyPromptBtn = document.getElementById("copy-conf-prompt-btn");
+  const loadDefaultBtn = document.getElementById("load-default-json-btn");
+  const loadFileBtn = document.getElementById("load-json-file-btn");
+  const fileInput = document.getElementById("conf-json-file-input");
+  const exportJsonBtn = document.getElementById("export-conf-json-btn");
+  const applyJsonBtn = document.getElementById("apply-conf-json-btn");
+  const cancelJsonBtn = document.getElementById("cancel-conf-json-btn");
+
+  const addBtn = document.getElementById("add-conf-btn");
+  const addProgRowBtn = document.getElementById("add-prog-row-btn");
+  const cancelBtn = document.getElementById("cancel-conf-btn");
+  const saveBtn = document.getElementById("save-conf-btn");
+  const deleteBtn = document.getElementById("delete-conf-btn");
+  const fetchBtn = document.getElementById("fetch-conf-btn");
+  const idInput = document.getElementById("conf-id-input");
+  const urlInput = document.getElementById("conf-url-input");
+  const nameInput = document.getElementById("conf-name-input");
+  const editor = document.getElementById("conf-programs-editor");
+
+  chrome.storage.local.get(["scholarConferences"], ({ scholarConferences }) => {
+    const { data, changed } = migrateConferences(scholarConferences);
+    conferencesState = data;
+    if (changed) {
+      chrome.storage.local.set({ scholarConferences: data });
+    }
+    renderConferences();
+  });
+
+  setInterval(renderConferences, 60000);
+
+  // JSON 面板按鈕事件
+  jsonBtn.addEventListener("click", () => {
+    if (!jsonPanel.classList.contains("hidden")) {
+      closeJsonPanel();
+    } else {
+      jsonTextarea.value = serializeConferencesForExport(conferencesState);
+      openJsonPanel();
+    }
+  });
+
+  cancelJsonBtn.addEventListener("click", closeJsonPanel);
+
+  copyPromptBtn.addEventListener("click", async () => {
+    const promptText = buildAiPromptTemplate();
+    try {
+      await navigator.clipboard.writeText(promptText);
+      showConfJsonMsg("已複製 AI 提示詞與 JSON 格式！可直接貼給 Gemini 生成。", true);
+    } catch (_err) {
+      // 若剪貼簿 API 受限，退回顯示在文字框並選取
+      jsonTextarea.value = promptText;
+      jsonTextarea.select();
+      showConfJsonMsg("已將 AI 格式填入下方文字框，請按 Ctrl+C / Cmd+C 複製。", true);
+    }
+  });
+
+  if (loadDefaultBtn) {
+    loadDefaultBtn.addEventListener("click", () => {
+      jsonTextarea.value = serializeConferencesForExport(DEFAULT_CONFERENCES);
+      showConfJsonMsg("已填入插件內建預設 JSON，確認後按「套用並更新全部」。", true);
+    });
+  }
+
+  loadFileBtn.addEventListener("click", () => {
+    fileInput.value = "";
+    fileInput.click();
+  });
+
+  fileInput.addEventListener("change", () => {
+    const file = fileInput.files && fileInput.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      jsonTextarea.value = String(reader.result || "");
+      showConfJsonMsg(`已讀取檔案「${file.name}」，請確認後按「套用並更新全部」。`, true);
+    };
+    reader.onerror = () => {
+      showConfJsonMsg("讀取檔案失敗，請確認檔案是否為 UTF-8 編碼的 JSON。");
+    };
+    reader.readAsText(file, "utf-8");
+  });
+
+  exportJsonBtn.addEventListener("click", () => {
+    const content = serializeConferencesForExport(conferencesState);
+    const blob = new Blob([content], { type: "application/json;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "conferences-config.json";
+    a.click();
+    URL.revokeObjectURL(url);
+    showConfJsonMsg("已下載 conferences-config.json 備份檔。", true);
+  });
+
+  applyJsonBtn.addEventListener("click", () => {
+    const result = parseConferencesJson(jsonTextarea.value);
+    if (result.error) {
+      showConfJsonMsg(result.error, false);
+      return;
+    }
+    hasUserToggledConf = false;
+    expandedConfIds.clear();
+    saveConferences(result.data);
+    closeJsonPanel();
+  });
+
+  // 單筆新增／編輯表單事件
+  addBtn.addEventListener("click", () => {
+    const formEl = document.getElementById("conf-form");
+    if (!formEl.classList.contains("hidden") && !idInput.value) {
+      closeConfForm();
+    } else {
+      openConfForm(null);
+    }
+  });
+
+  addProgRowBtn.addEventListener("click", () => {
+    addProgramEditorRow("", "");
+    editor.scrollTop = editor.scrollHeight;
+  });
+
+  cancelBtn.addEventListener("click", closeConfForm);
+
+  fetchBtn.addEventListener("click", async () => {
+    const rawUrl = urlInput.value.trim();
+    const safeUrl = sanitizeHttpUrl(rawUrl);
+    if (!safeUrl) {
+      showConfFormMsg("請先輸入完整的 https:// 研討會網址。");
+      return;
+    }
+
+    let originPattern = "";
+    try {
+      const parsed = new URL(safeUrl);
+      originPattern = `${parsed.origin}/*`;
+    } catch (_e) {
+      showConfFormMsg("網址格式不正確。");
+      return;
+    }
+
+    if (chrome.permissions && chrome.permissions.request) {
+      try {
+        const granted = await chrome.permissions.request({ origins: [originPattern] });
+        if (!granted) {
+          showConfFormMsg("未授與讀取該網站權限，請手動填寫名稱與 Program 日期。");
+          return;
+        }
+      } catch (_permErr) {
+        // 忽略權限 API 異常
+      }
+    }
+
+    fetchBtn.disabled = true;
+    fetchBtn.textContent = "抓取中";
+    showConfFormMsg("");
+
+    sendBgMessage(
+      { action: "fetchConferenceMeta", url: safeUrl },
+      {
+        onFinally: () => {
+          fetchBtn.disabled = false;
+          fetchBtn.textContent = "抓取";
+        },
+        onError: () => {
+          showConfFormMsg("背景連線異常，請再試一次或手動輸入。");
+        },
+        onSuccess: (res) => {
+          if (!res || res.error) {
+            showConfFormMsg(res?.error || "無法解析該網址，請手動輸入。");
+            return;
+          }
+          if (res.name) nameInput.value = res.name;
+          if (Array.isArray(res.programs) && res.programs.length > 0) {
+            editor.innerHTML = "";
+            res.programs.forEach((p) => addProgramEditorRow(p.label, p.deadline));
+            showConfFormMsg(`已自動帶入 ${res.programs.length} 個 Program 日期，確認後按「儲存」。`, true);
+          } else {
+            showConfFormMsg(res.warning || "未偵測到明確日期，請手動新增 Program。", false);
+          }
+        }
+      }
+    );
+  });
+
+  saveBtn.addEventListener("click", () => {
+    const name = nameInput.value.trim();
+    const rawUrl = urlInput.value.trim();
+    const url = rawUrl ? sanitizeHttpUrl(rawUrl) : "";
+
+    if (!name) {
+      showConfFormMsg("請輸入研討會名稱。");
+      nameInput.focus();
+      return;
+    }
+    if (rawUrl && !url) {
+      showConfFormMsg("網址請以 https:// 或 http:// 開頭。");
+      urlInput.focus();
+      return;
+    }
+
+    const rows = [...editor.querySelectorAll(".prog-edit-row")];
+    const programs = [];
+    rows.forEach((row, idx) => {
+      const label = row.querySelector(".prog-label-input").value.trim();
+      const rawDate = row.querySelector(".prog-date-input").value.trim();
+      if (label || rawDate) {
+        programs.push({
+          id: `prog-${Date.now()}-${idx}`,
+          label: label || "截稿日期",
+          deadline: rawDate || "TBA"
+        });
+      }
+    });
+
+    if (programs.length === 0) {
+      showConfFormMsg("請至少新增一個 Program（日期留空會自動標記為 TBA）。");
+      return;
+    }
+
+    const editId = idInput.value.trim();
+    if (editId) {
+      const updated = conferencesState.map((c) =>
+        c.id === editId ? { ...c, name, url, programs } : c
+      );
+      saveConferences(updated);
+    } else {
+      const newConf = {
+        id: `conf-${Date.now()}`,
+        name,
+        url,
+        programs
+      };
+      saveConferences([...conferencesState, newConf]);
+    }
+    closeConfForm();
+  });
+
+  deleteBtn.addEventListener("click", () => {
+    const editId = idInput.value.trim();
+    if (!editId) return;
+    expandedConfIds.delete(editId);
+    const filtered = conferencesState.filter((c) => c.id !== editId);
+    saveConferences(filtered);
+    closeConfForm();
+  });
+}
+
+/* =========================================================
+ * 中央與右側：Google Scholar 指標、雙軸圖表與共同作者
+ * ========================================================= */
 
 function applyChangeHighlight(elId, roundDiff, todayDiffValue) {
   const valueEl = document.getElementById(elId);
@@ -73,7 +1181,6 @@ function applyChangeHighlight(elId, roundDiff, todayDiffValue) {
   const oldTodayBadge = cardEl.querySelector(".today-badge");
   if (oldTodayBadge) oldTodayBadge.remove();
 
-  // 1. 本回合變動：亮底框與 +N 膠囊
   const rDiff = Number(roundDiff) || 0;
   if (rDiff !== 0) {
     const isUp = rDiff > 0;
@@ -85,7 +1192,6 @@ function applyChangeHighlight(elId, roundDiff, todayDiffValue) {
     valueEl.appendChild(badge);
   }
 
-  // 2. 今日累計新增：整天保留「今日 +N」膠囊
   const tDiff = Number(todayDiffValue) || 0;
   if (tDiff !== 0) {
     const isUp = tDiff > 0;
@@ -99,9 +1205,6 @@ function applyChangeHighlight(elId, roundDiff, todayDiffValue) {
   }
 }
 
-/**
- * 切換左側主儀表板顯示的學者資料
- */
 function switchToScholar(userId, triggerBtn) {
   if (!userId || isSwitchingScholar) return;
   isSwitchingScholar = true;
@@ -142,9 +1245,6 @@ function switchToScholar(userId, triggerBtn) {
   );
 }
 
-/**
- * 渲染右側「共同作者」清單與「返回主學者」按鈕
- */
 function renderCoauthors(stats) {
   const listEl = document.getElementById("coauthors-list");
   const countEl = document.getElementById("coauthors-count");
@@ -180,7 +1280,7 @@ function renderCoauthors(stats) {
     btn.type = "button";
     btn.className = "coauthor-item";
     btn.dataset.userid = co.userId;
-    btn.title = `${co.name}${co.affiliation ? ` — ${co.affiliation}` : ""}\n點擊切換左側儀表板`;
+    btn.title = `${co.name}${co.affiliation ? ` — ${co.affiliation}` : ""}\n點擊切換中央儀表板`;
 
     const initial = (co.name || "?").charAt(0).toUpperCase();
     const safePhoto = sanitizePhotoUrl(co.photoUrl);
@@ -300,10 +1400,8 @@ function renderStats(stats) {
   document.getElementById("last-updated").textContent = stats.lastUpdated ?? "尚未更新";
   showError(stats.error ? `更新提醒：${stats.error}` : "");
 
-  // 繪製純 SVG 雙軸組合圖（藍色直方圖：引用次數 ＋ 黑色折線圖：發表篇數）
   const chartContainer = document.getElementById("chart-container");
   if (Array.isArray(stats.chartData) && stats.chartData.length > 0) {
-    // 強制數值正規化，防止異常快取資料注入 SVG
     const data = stats.chartData.map((item) => ({
       year: escapeHtml(item.year),
       count: Number(item.count) || 0,
@@ -311,7 +1409,7 @@ function renderStats(stats) {
       diff: Number(item.diff) || 0
     }));
 
-    const width = Math.max(780, data.length * 46);
+    const width = Math.max(760, data.length * 46);
     const height = 170;
     const padTop = 26;
     const padBottom = 22;
@@ -330,13 +1428,11 @@ function renderStats(stats) {
       return `<line x1="${padLeft}" y1="${y}" x2="${width - padRight}" y2="${y}" stroke="#f1f3f4" stroke-width="1" stroke-dasharray="3,3" />`;
     }).join("");
 
-    // 第 1 層：座標軸年份標籤
     const yearAxisSvg = data.map((item, i) => {
       const xCenter = padLeft + i * stepX + stepX / 2;
       return `<text x="${xCenter}" y="${height - 6}" text-anchor="middle" font-size="11" fill="#5f6368">${item.year}</text>`;
     }).join("");
 
-    // 第 2 層：直方圖圖形與加高感應區
     const barsVisualSvg = data.map((item, i) => {
       const xCenter = padLeft + i * stepX + stepX / 2;
       const barH = Math.max((item.count / maxCitations) * plotH, 4);
@@ -356,7 +1452,6 @@ function renderStats(stats) {
       `;
     }).join("");
 
-    // 第 4 層（獨立文字層）：直方圖引用次數文字
     const barLabelsSvg = data.map((item, i) => {
       const xCenter = padLeft + i * stepX + stepX / 2;
       const barH = Math.max((item.count / maxCitations) * plotH, 4);
@@ -366,7 +1461,6 @@ function renderStats(stats) {
       return `<text x="${xCenter}" y="${y - 6}" text-anchor="middle" font-size="10" font-weight="${isChanged ? "700" : "600"}" fill="${isChanged ? "#137333" : "#3c4043"}" stroke="#ffffff" stroke-width="2.6" paint-order="stroke">${item.count}${diffText}</text>`;
     }).join("");
 
-    // 第 3 層：黑色折線圖與加粗隱形感應線
     const linePoints = data.map((item, i) => {
       const x = padLeft + i * stepX + stepX / 2;
       const y = padTop + plotH - (item.papers / maxPapers) * (plotH * 0.38);
@@ -383,7 +1477,6 @@ function renderStats(stats) {
       </g>
     `).join("");
 
-    // 第 4 層（獨立文字層）：折線圖發表篇數文字
     const paperLabelsSvg = linePoints.map((pt) => `
       <text x="${pt.x}" y="${pt.y - 8}" text-anchor="middle" font-size="10" font-weight="700" fill="#202124" stroke="#ffffff" stroke-width="3" paint-order="stroke">${pt.p}篇</text>
     `).join("");
@@ -422,7 +1515,6 @@ function renderStats(stats) {
       </div>
     `;
 
-    // 預設捲動至最右側，從最新年份開始顯示
     const scrollWrap = chartContainer.querySelector(".chart-scroll-wrap");
     if (scrollWrap) {
       const scrollToLatest = () => {
@@ -432,7 +1524,6 @@ function renderStats(stats) {
       requestAnimationFrame(scrollToLatest);
     }
 
-    // 綁定懸停／點擊層級切換
     const svgEl = chartContainer.querySelector(".combo-chart-svg");
     const barLabelsLayer = svgEl.querySelector(".bar-labels-layer");
     const paperLabelsLayer = svgEl.querySelector(".paper-labels-layer");
@@ -469,6 +1560,8 @@ function renderStats(stats) {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
+  initConferencesUI();
+
   const settingsBtn = document.getElementById("settings-btn");
   const settingsPanel = document.getElementById("settings-panel");
   const cancelSettingsBtn = document.getElementById("cancel-settings-btn");

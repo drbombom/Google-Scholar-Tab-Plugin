@@ -1,5 +1,5 @@
-// Google Scholar 新分頁儀表板 v4.0 — 背景服務程式（資安強化與精簡重構版）
-const DEFAULT_USER_ID = "vP2mWy0AAAAJ"; // 若未來公開上架，可改為 "" 並由設定面板輸入
+// Google Scholar 新分頁儀表板 v4.5 — 背景服務程式（含研討會多 Program 自動解析）
+const DEFAULT_USER_ID = "vP2mWy0AAAAJ";
 const ALARM_NAME = "scholarRefresh";
 const REFRESH_INTERVAL_MINUTES = 60;
 const PAGE_SIZE = 100;
@@ -376,6 +376,149 @@ function detectCaptcha(html) {
 }
 
 /**
+ * 從研討會網址自動抓取標題與多個 Program 截稿／重要日期
+ */
+async function fetchConferenceMeta(rawUrl) {
+  let urlObj;
+  try {
+    urlObj = new URL(String(rawUrl || "").trim());
+    if (urlObj.protocol !== "https:" && urlObj.protocol !== "http:") {
+      throw new Error("僅支援 http:// 或 https:// 網址。");
+    }
+  } catch (_e) {
+    return { error: "網址格式不正確，請確認是否包含 https://。" };
+  }
+
+  try {
+    const resp = await fetch(urlObj.href, {
+      credentials: "omit",
+      cache: "no-store"
+    });
+    if (!resp.ok) {
+      return { error: `無法讀取網頁（HTTP ${resp.status}），請手動填寫。` };
+    }
+    const html = await resp.text();
+
+    let rawTitle = "";
+    const ogMatch = html.match(/<meta\b[^>]*property=["']og:title["'][^>]*content=["']([^"']+)["'][^>]*>/i)
+      || html.match(/<meta\b[^>]*content=["']([^"']+)["'][^>]*property=["']og:title["'][^>]*>/i);
+    if (ogMatch) rawTitle = decodeHtmlEntities(ogMatch[1]).trim();
+    if (!rawTitle) {
+      const titleMatch = html.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i);
+      if (titleMatch) rawTitle = stripTags(titleMatch[1]);
+    }
+    if (!rawTitle) {
+      const h1Match = html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i);
+      if (h1Match) rawTitle = stripTags(h1Match[1]);
+    }
+    const cleanName = rawTitle
+      .replace(/\s*[|\-–—:]\s*(Home|Home Page|Welcome|Important Dates|Call for Papers).*$/i, "")
+      .replace(/^Welcome to\s+/i, "")
+      .trim()
+      .slice(0, 60);
+
+    const cleanText = stripTags(
+      html
+        .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, " ")
+        .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, " ")
+    );
+
+    const monthMap = {
+      jan: 1, january: 1,
+      feb: 2, february: 2,
+      mar: 3, march: 3,
+      apr: 4, april: 4,
+      may: 5,
+      jun: 6, june: 6,
+      jul: 7, july: 7,
+      aug: 8, august: 8,
+      sep: 9, sept: 9, september: 9,
+      oct: 10, october: 10,
+      nov: 11, november: 11,
+      dec: 12, december: 12
+    };
+
+    const classifyProgram = (ctx) => {
+      if (/abstract\s*(submission)?/i.test(ctx)) return { label: "Abstract", priority: 100 };
+      if (/(technical|full|journal|conference)\s*paper/i.test(ctx)) return { label: "Full Papers", priority: 95 };
+      if (/(late[\s-]breaking|lbw)/i.test(ctx)) return { label: "LBW", priority: 85 };
+      if (/emerging\s*technolog/i.test(ctx)) return { label: "Emerging Tech", priority: 85 };
+      if (/(poster|demo|interactivity)/i.test(ctx)) return { label: "Posters & Demos", priority: 80 };
+      if (/workshop/i.test(ctx)) return { label: "Workshops", priority: 75 };
+      if (/tutorial/i.test(ctx)) return { label: "Tutorials", priority: 70 };
+      if (/doctoral\s*consortium/i.test(ctx)) return { label: "Doctoral Consortium", priority: 70 };
+      if (/camera[\s-]ready/i.test(ctx)) return { label: "Camera-Ready", priority: 60 };
+      if (/(submission|deadline|due|截稿)/i.test(ctx)) return { label: "Submission", priority: 55 };
+      if (/(conference|symposium|held|takes place)/i.test(ctx)) return { label: "Conference", priority: 40 };
+      return null;
+    };
+
+    const foundByKey = new Map();
+    const addCandidate = (year, month, day, index) => {
+      if (year < 2025 || year > 2035 || month < 1 || month > 12 || day < 1 || day > 31) return;
+      const d = new Date(year, month - 1, day);
+      if (d.getFullYear() !== year || d.getMonth() !== month - 1 || d.getDate() !== day) return;
+
+      const ctx = cleanText.slice(Math.max(0, index - 85), Math.min(cleanText.length, index + 65));
+      const prog = classifyProgram(ctx);
+      if (!prog) return;
+
+      const iso = `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+      const key = `${prog.label}|${iso}`;
+      if (!foundByKey.has(key)) {
+        foundByKey.set(key, { label: prog.label, deadline: iso, ms: d.getTime(), priority: prog.priority });
+      }
+    };
+
+    const patA = /\b(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t|tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(20\d{2})\b/gi;
+    let m;
+    while ((m = patA.exec(cleanText)) !== null) {
+      const mo = monthMap[m[1].toLowerCase().replace(".", "")];
+      if (mo) addCandidate(parseInt(m[3], 10), mo, parseInt(m[2], 10), m.index);
+    }
+
+    const patB = /\b(\d{1,2})(?:st|nd|rd|th)?\s+(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t|tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?,?\s+(20\d{2})\b/gi;
+    while ((m = patB.exec(cleanText)) !== null) {
+      const mo = monthMap[m[2].toLowerCase().replace(".", "")];
+      if (mo) addCandidate(parseInt(m[3], 10), mo, parseInt(m[1], 10), m.index);
+    }
+
+    const patC = /\b(20\d{2})[-/](\d{1,2})[-/](\d{1,2})\b/g;
+    while ((m = patC.exec(cleanText)) !== null) {
+      addCandidate(parseInt(m[1], 10), parseInt(m[2], 10), parseInt(m[3], 10), m.index);
+    }
+
+    const byLabel = new Map();
+    const todayMs = new Date().setHours(0, 0, 0, 0);
+    [...foundByKey.values()]
+      .sort((a, b) => a.ms - b.ms)
+      .forEach((item) => {
+        const existing = byLabel.get(item.label);
+        if (!existing) {
+          byLabel.set(item.label, item);
+        } else if (existing.ms < todayMs && item.ms >= todayMs) {
+          byLabel.set(item.label, item);
+        }
+      });
+
+    const programs = [...byLabel.values()]
+      .sort((a, b) => a.ms - b.ms)
+      .slice(0, 8)
+      .map(({ label, deadline }) => ({ label, deadline }));
+
+    return {
+      name: cleanName || urlObj.hostname,
+      programs,
+      warning: programs.length > 0 ? "" : "已抓到網站名稱，但未偵測到明確 Program 日期，請手動新增。"
+    };
+  } catch (err) {
+    return {
+      error: `抓取網址失敗（${err && err.message ? err.message : "網路異常"}），請手動輸入。`
+    };
+  }
+}
+
+/**
  * 抓取並更新指定學者的完整 Google Scholar 指標、圖表與共同作者資料
  */
 async function fetchAndStoreStats(rawUserId, options = {}) {
@@ -420,7 +563,6 @@ async function fetchAndStoreStats(rawUserId, options = {}) {
     const coauthors = parseCoauthors(firstHtml, userId);
     const citationsByYear = parseChartCounts(firstHtml);
 
-    // 依序翻頁統計各年份論文數與總篇數（最多 MAX_PAGES 頁）
     const papersByYear = {};
     let totalPapers = 0;
     const addPaperPage = (parsed) => {
@@ -450,7 +592,6 @@ async function fetchAndStoreStats(rawUserId, options = {}) {
       hasMore = parsedPage.hasMore;
     }
 
-    // 若論文起始年早於側欄小圖表，或側欄小圖表已滿 8 年，額外抓取完整歷史年度引用視窗
     const paperYears = Object.keys(papersByYear)
       .map((y) => parseInt(y, 10))
       .filter((y) => !Number.isNaN(y));
@@ -575,7 +716,6 @@ async function fetchAndStoreStats(rawUserId, options = {}) {
       });
     }
 
-    // 維護主學者資訊，供切換共同作者時一鍵返回
     let homeProfile = stored.scholarHomeProfile || null;
     if (userId === homeUserId || updateHomeUser || !homeProfile) {
       homeProfile = {
@@ -723,6 +863,11 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       resetBaseline: true,
       updateHomeUser: message.action === "setUser"
     }).then(sendResponse);
+    return true;
+  }
+
+  if (message.action === "fetchConferenceMeta") {
+    fetchConferenceMeta(message.url).then(sendResponse);
     return true;
   }
 

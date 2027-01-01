@@ -14,6 +14,68 @@
     </form>
 
     <div class="dashboard-layout">
+      <!-- 左側：研討會多 Program 截稿倒數計時器 -->
+      <aside class="card side-card conferences-card" aria-label="研討會倒數">
+        <div class="side-inner">
+          <div class="side-header">
+            <h3 class="side-title">研討會倒數</h3>
+            <div class="side-header-actions">
+              <button id="json-conf-btn" type="button" class="icon-btn secondary-pill" title="透過 JSON 批次匯入／匯出或複製 AI 格式">JSON</button>
+              <button id="add-conf-btn" type="button" class="icon-btn" title="個別新增研討會">＋ 新增</button>
+            </div>
+          </div>
+
+          <!-- JSON 批次設定面板 -->
+          <div id="conf-json-panel" class="conf-form hidden">
+            <div class="json-toolbar">
+              <button id="copy-conf-prompt-btn" type="button" class="btn secondary mini-btn" title="複製 AI 提示詞與 JSON 格式範本">📋 複製 AI 格式</button>
+              <button id="load-default-json-btn" type="button" class="btn secondary mini-btn" title="載入插件內建的預設研討會 JSON">↺ 載入預設</button>
+              <button id="load-json-file-btn" type="button" class="btn secondary mini-btn" title="從電腦讀取 .json 設定檔">📂 讀檔</button>
+              <button id="export-conf-json-btn" type="button" class="btn secondary mini-btn" title="匯出目前的 JSON 設定備份">⬇ 匯出</button>
+              <input type="file" id="conf-json-file-input" accept=".json,application/json" class="hidden" />
+            </div>
+            <textarea
+              id="conf-json-input"
+              class="conf-json-textarea"
+              rows="7"
+              spellcheck="false"
+              placeholder='直接貼上 AI 生成的 JSON（支援貼上 ```json 區塊）...'
+            ></textarea>
+            <div id="conf-json-msg" class="conf-form-msg hidden"></div>
+            <div class="conf-form-actions">
+              <button id="apply-conf-json-btn" type="button" class="btn primary mini-btn">套用並更新全部</button>
+              <button id="cancel-conf-json-btn" type="button" class="btn secondary mini-btn">關閉</button>
+            </div>
+          </div>
+
+          <!-- 單筆研討會新增／編輯表單 -->
+          <div id="conf-form" class="conf-form hidden">
+            <input type="hidden" id="conf-id-input" />
+            <div class="conf-url-row">
+              <input type="url" id="conf-url-input" placeholder="研討會網址 (https://...)" />
+              <button id="fetch-conf-btn" type="button" class="btn secondary mini-btn" title="從網址自動偵測名稱與各 Program 日期">抓取</button>
+            </div>
+            <input type="text" id="conf-name-input" placeholder="研討會名稱（如 IEEE ISMAR 2027）" />
+
+            <div class="conf-programs-header">
+              <span>Programs 截稿日期</span>
+              <button id="add-prog-row-btn" type="button" class="text-btn">＋ 新增 Program</button>
+            </div>
+            <div id="conf-programs-editor" class="conf-programs-editor"></div>
+
+            <div id="conf-form-msg" class="conf-form-msg hidden"></div>
+            <div class="conf-form-actions">
+              <button id="save-conf-btn" type="button" class="btn primary mini-btn">儲存</button>
+              <button id="delete-conf-btn" type="button" class="btn danger mini-btn hidden">刪除</button>
+              <button id="cancel-conf-btn" type="button" class="btn secondary mini-btn">取消</button>
+            </div>
+          </div>
+
+          <div id="conf-list" class="side-list conf-list"></div>
+        </div>
+      </aside>
+
+      <!-- 中央：Google Scholar 主儀表板 -->
       <div class="card main-card">
         <div class="card-header">
           <div class="profile-info">
@@ -86,16 +148,17 @@
         </div>
       </div>
 
-      <aside class="card coauthors-card" aria-label="共同作者">
-        <div class="coauthors-inner">
-          <div class="coauthors-header">
-            <h3 class="coauthors-title">共同作者</h3>
+      <!-- 右側：共同作者面板 -->
+      <aside class="card side-card coauthors-card" aria-label="共同作者">
+        <div class="side-inner">
+          <div class="side-header">
+            <h3 class="side-title">共同作者</h3>
             <span id="coauthors-count" class="coauthors-count">0</span>
           </div>
           <div id="back-home-wrap" class="back-home-wrap hidden">
             <button id="back-home-btn" type="button" class="back-home-btn">← 返回我的主頁</button>
           </div>
-          <div id="coauthors-list" class="coauthors-list">
+          <div id="coauthors-list" class="side-list coauthors-list">
             <div class="coauthors-empty">點擊「立即更新」載入共同作者</div>
           </div>
         </div>

@@ -1,0 +1,232 @@
+[
+  {
+    "name": "ACM AHs 2027",
+    "url": "https://augmented-humans.org/",
+    "programs": [
+      {
+        "label": "Full / Short Papers",
+        "deadline": "2026-11-19"
+      },
+      {
+        "label": "Posters & Demos",
+        "deadline": "2027-01-15"
+      },
+      {
+        "label": "Workshops Proposal",
+        "deadline": "2027-01-18"
+      },
+      {
+        "label": "Conference Date",
+        "deadline": "2027-03-07"
+      }
+    ]
+  },
+  {
+    "name": "IEEE VR 2027",
+    "url": "https://ieeevr.org/2027/",
+    "programs": [
+      {
+        "label": "Abstract Submission",
+        "deadline": "2026-08-24"
+      },
+      {
+        "label": "Papers Submission",
+        "deadline": "2026-08-31"
+      },
+      {
+        "label": "Tutorials",
+        "deadline": "2026-12-09"
+      },
+      {
+        "label": "Conference Date",
+        "deadline": "2027-02-27"
+      }
+    ]
+  },
+  {
+    "name": "ACM SIGCHI 2027",
+    "url": "https://chi2027.acm.org/",
+    "programs": [
+      {
+        "label": "Full Papers",
+        "deadline": "2026-09-10"
+      },
+      {
+        "label": "Workshops (Organizer)",
+        "deadline": "2026-10-01"
+      },
+      {
+        "label": "Meet-Ups (Organizer)",
+        "deadline": "2026-10-01"
+      },
+      {
+        "label": "Panels",
+        "deadline": "2026-11-19"
+      },
+      {
+        "label": "Digital Experience Comp.",
+        "deadline": "2026-12-04"
+      },
+      {
+        "label": "Journals",
+        "deadline": "2027-01-14"
+      },
+      {
+        "label": "Posters",
+        "deadline": "2027-01-21"
+      },
+      {
+        "label": "Interactive Demos",
+        "deadline": "2027-01-21"
+      },
+      {
+        "label": "Student Research Comp.",
+        "deadline": "2027-01-21"
+      },
+      {
+        "label": "Dissertation Roundtable",
+        "deadline": "2027-01-21"
+      },
+      {
+        "label": "Conference Date",
+        "deadline": "2027-05-10"
+      }
+    ]
+  },
+  {
+    "name": "ACM SIGGRAPH 2027",
+    "url": "https://s2027.siggraph.org/",
+    "programs": [
+      {
+        "label": "Technical Papers (Form)",
+        "deadline": "2027-01-21"
+      },
+      {
+        "label": "Technical Papers (Full)",
+        "deadline": "2027-01-28"
+      },
+      {
+        "label": "Art Gallery",
+        "deadline": "2027-02-02"
+      },
+      {
+        "label": "Technical Workshops",
+        "deadline": "2027-02-02"
+      },
+      {
+        "label": "Emerging Technologies",
+        "deadline": "2027-02-23"
+      },
+      {
+        "label": "Immersive Pavilion",
+        "deadline": "2027-02-23"
+      },
+      {
+        "label": "Real-Time Live!",
+        "deadline": "2027-02-23"
+      },
+      {
+        "label": "Talks",
+        "deadline": "2027-02-23"
+      },
+      {
+        "label": "Courses",
+        "deadline": "2027-02-23"
+      },
+      {
+        "label": "Production Sessions",
+        "deadline": "2027-02-23"
+      },
+      {
+        "label": "Games",
+        "deadline": "2027-02-23"
+      },
+      {
+        "label": "Posters",
+        "deadline": "TBA"
+      },
+      {
+        "label": "Conference Date",
+        "deadline": "2027-08-08"
+      }
+    ]
+  },
+  {
+    "name": "IEEE ISMAR 2027",
+    "url": "https://www.ieeeismar.net/2027/",
+    "programs": [
+      {
+        "label": "Abstract (Tentative)",
+        "deadline": "2027-03-08"
+      },
+      {
+        "label": "Full Papers (Tentative)",
+        "deadline": "2027-03-15"
+      },
+      {
+        "label": "Workshops & Tutorials",
+        "deadline": "TBA"
+      },
+      {
+        "label": "Posters & Demos",
+        "deadline": "TBA"
+      },
+      {
+        "label": "Conference Date",
+        "deadline": "2027-10-11"
+      }
+    ]
+  },
+  {
+    "name": "ACM SIGGRAPH ASIA 2027",
+    "url": "https://asia.siggraph.org/2026/about-the-event/siggraph-asia-2027/",
+    "programs": [
+      {
+        "label": "Technical Papers",
+        "deadline": "TBA"
+      },
+      {
+        "label": "Emerging Technologies",
+        "deadline": "TBA"
+      },
+      {
+        "label": "XR",
+        "deadline": "TBA"
+      },
+      {
+        "label": "Posters",
+        "deadline": "TBA"
+      },
+      {
+        "label": "Conference Date",
+        "deadline": "2027-11-30"
+      }
+    ]
+  },
+  {
+    "name": "ACM VRST 2027",
+    "url": "https://vrst.acm.org/",
+    "programs": [
+      {
+        "label": "Abstract Submission",
+        "deadline": "TBA"
+      },
+      {
+        "label": "Full Papers",
+        "deadline": "TBA"
+      },
+      {
+        "label": "Posters & Demos",
+        "deadline": "TBA"
+      },
+      {
+        "label": "Workshops",
+        "deadline": "TBA"
+      },
+      {
+        "label": "Conference Date",
+        "deadline": "TBA"
+      }
+    ]
+  }
+]

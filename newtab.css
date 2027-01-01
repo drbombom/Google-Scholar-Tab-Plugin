@@ -21,7 +21,7 @@ body {
 
 .container {
   width: 100%;
-  max-width: 1180px;
+  max-width: 1440px;
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -34,6 +34,9 @@ body {
   padding: 4px 6px 4px 18px;
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
   border: 1px solid #e0e0e0;
+  max-width: 820px;
+  width: 100%;
+  margin: 0 auto;
 }
 
 .search-box input {
@@ -60,10 +63,10 @@ body {
   background: #1557b0;
 }
 
-/* 雙欄主版面：左側主儀表板 + 右側共同作者 */
+/* 三欄主版面：左（研討會倒數）+ 中（Scholar 儀表板）+ 右（共同作者） */
 .dashboard-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 268px;
+  grid-template-columns: 286px minmax(0, 1fr) 244px;
   gap: 14px;
   align-items: stretch;
 }
@@ -80,36 +83,469 @@ body {
   min-width: 0;
 }
 
-/* 右側共同作者面板：高度完全鎖定對齊左側卡片，不撐高外層頁面 */
-.coauthors-card {
+/* 左右側欄共用：高度鎖定對齊中央主卡片，內部獨立捲動不撐高頁面 */
+.side-card {
   position: relative;
   padding: 0;
   overflow: hidden;
 }
 
-.coauthors-inner {
+.side-inner {
   position: absolute;
   inset: 0;
   display: flex;
   flex-direction: column;
-  padding: 16px 14px 14px;
+  padding: 14px 12px 12px;
 }
 
-.coauthors-header {
+.side-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding-bottom: 10px;
+  padding-bottom: 9px;
   border-bottom: 1px solid #f1f3f4;
   flex-shrink: 0;
+  gap: 6px;
 }
 
-.coauthors-title {
+.side-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.side-title {
   font-size: 14px;
   font-weight: 700;
   color: #202124;
 }
 
+.side-list {
+  flex: 1;
+  overflow-y: auto;
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-right: 2px;
+}
+
+.side-list::-webkit-scrollbar,
+.conf-programs-editor::-webkit-scrollbar,
+.conf-json-textarea::-webkit-scrollbar {
+  width: 5px;
+}
+
+.side-list::-webkit-scrollbar-thumb,
+.conf-programs-editor::-webkit-scrollbar-thumb,
+.conf-json-textarea::-webkit-scrollbar-thumb {
+  background: #dadce0;
+  border-radius: 999px;
+}
+
+.side-list::-webkit-scrollbar-track,
+.conf-programs-editor::-webkit-scrollbar-track,
+.conf-json-textarea::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* ===== 左側：研討會多 Program 倒數計時器與 JSON 設定 ===== */
+.icon-btn {
+  background: #e8f0fe;
+  color: #1967d2;
+  border: none;
+  border-radius: 999px;
+  padding: 3px 9px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.16s ease;
+  white-space: nowrap;
+}
+
+.icon-btn:hover {
+  background: #d2e3fc;
+}
+
+.icon-btn.secondary-pill {
+  background: #f1f3f4;
+  color: #3c4043;
+}
+
+.icon-btn.secondary-pill:hover {
+  background: #e8eaed;
+}
+
+.text-btn {
+  background: transparent;
+  border: none;
+  color: #1967d2;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 2px 4px;
+  border-radius: 4px;
+}
+
+.text-btn:hover {
+  background: #e8f0fe;
+}
+
+.conf-form {
+  background: #f8f9fa;
+  border: 1px solid #dadce0;
+  border-radius: 10px;
+  padding: 9px;
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex-shrink: 0;
+  max-height: 78%;
+  overflow-y: auto;
+}
+
+.conf-form input {
+  width: 100%;
+  padding: 5px 7px;
+  border: 1px solid #dadce0;
+  border-radius: 6px;
+  font-size: 11.5px;
+  outline: none;
+  background: #ffffff;
+  font-family: inherit;
+}
+
+.conf-form input:focus,
+.conf-json-textarea:focus {
+  border-color: #1a73e8;
+}
+
+.json-toolbar {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.json-toolbar .mini-btn {
+  text-align: center;
+  padding: 4px 6px !important;
+  font-size: 11px !important;
+}
+
+.conf-json-textarea {
+  width: 100%;
+  min-height: 118px;
+  padding: 6px 8px;
+  border: 1px solid #dadce0;
+  border-radius: 6px;
+  font-size: 11px;
+  line-height: 1.4;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  outline: none;
+  background: #ffffff;
+  color: #202124;
+  resize: vertical;
+}
+
+.conf-url-row {
+  display: flex;
+  gap: 5px;
+}
+
+.conf-url-row input {
+  flex: 1;
+  min-width: 0;
+}
+
+.conf-programs-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+  font-weight: 600;
+  color: #5f6368;
+  margin-top: 2px;
+}
+
+.conf-programs-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  max-height: 155px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.prog-edit-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 108px 22px;
+  gap: 4px;
+  align-items: center;
+}
+
+.prog-remove-btn {
+  background: transparent;
+  border: none;
+  color: #80868b;
+  cursor: pointer;
+  font-size: 13px;
+  line-height: 1;
+  padding: 3px;
+  border-radius: 4px;
+}
+
+.prog-remove-btn:hover {
+  background: #fce8e6;
+  color: #c5221f;
+}
+
+.conf-form-msg {
+  font-size: 11px;
+  color: #c5221f;
+  line-height: 1.35;
+}
+
+.conf-form-msg.info {
+  color: #137333;
+}
+
+.conf-form-actions {
+  display: flex;
+  gap: 5px;
+  justify-content: flex-end;
+  margin-top: 2px;
+}
+
+.mini-btn {
+  padding: 4px 9px !important;
+  font-size: 11.5px !important;
+  border-radius: 6px !important;
+}
+
+.btn.danger {
+  background: #fce8e6;
+  color: #c5221f;
+  border-color: #f6aea9;
+}
+
+.btn.danger:hover {
+  background: #fad2cf;
+}
+
+/* 研討會卡片（可展開／收合） */
+.conf-item {
+  border-radius: 10px;
+  background: #f8f9fa;
+  border: 1px solid #f1f3f4;
+  padding: 7px 9px;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease;
+}
+
+.conf-item:hover {
+  background: #f1f6fe;
+  border-color: #d2e3fc;
+}
+
+.conf-item.expanded {
+  background: #ffffff;
+  border-color: #d2e3fc;
+  box-shadow: 0 2px 8px rgba(26, 115, 232, 0.08);
+}
+
+.conf-item.expired {
+  opacity: 0.62;
+}
+
+.conf-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.conf-head-left {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  flex: 1;
+}
+
+.conf-toggle-btn {
+  background: transparent;
+  border: none;
+  color: #5f6368;
+  cursor: pointer;
+  font-size: 10px;
+  width: 16px;
+  height: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  flex-shrink: 0;
+  transition: background 0.15s, color 0.15s;
+}
+
+.conf-toggle-btn:hover {
+  background: #e8eaed;
+  color: #202124;
+}
+
+.conf-link {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #1967d2;
+  text-decoration: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.conf-link:hover {
+  text-decoration: underline;
+}
+
+.conf-link.no-url {
+  color: #202124;
+  cursor: default;
+}
+
+.conf-link.no-url:hover {
+  text-decoration: none;
+}
+
+.conf-head-right {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.conf-edit-btn {
+  background: transparent;
+  border: none;
+  color: #80868b;
+  cursor: pointer;
+  font-size: 12px;
+  padding: 2px 4px;
+  border-radius: 4px;
+  line-height: 1;
+  transition: background 0.15s, color 0.15s;
+}
+
+.conf-edit-btn:hover {
+  background: #e8eaed;
+  color: #202124;
+}
+
+/* 收合狀態：僅顯示最快到期的單一 Program */
+.conf-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 4px;
+  padding-left: 21px;
+  cursor: pointer;
+}
+
+.conf-summary-label {
+  font-size: 11px;
+  color: #5f6368;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+  flex: 1;
+}
+
+/* 展開狀態：顯示所有 Program 細部截稿清單 */
+.conf-programs-list {
+  margin-top: 7px;
+  padding-top: 6px;
+  border-top: 1px dashed #e8eaed;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.prog-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 4px 6px;
+  border-radius: 7px;
+  background: #f8f9fa;
+}
+
+.prog-row.next-up {
+  background: #eef4fe;
+}
+
+.prog-row.expired {
+  opacity: 0.55;
+}
+
+.prog-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.prog-name {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #202124;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.prog-date {
+  font-size: 10px;
+  color: #70757a;
+}
+
+.conf-badge {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.conf-badge.urgent {
+  background: #fce8e6;
+  color: #c5221f;
+}
+
+.conf-badge.soon {
+  background: #fef7e0;
+  color: #b06000;
+}
+
+.conf-badge.normal {
+  background: #e8f0fe;
+  color: #1967d2;
+}
+
+.conf-badge.tba {
+  background: #f1f3f4;
+  color: #5f6368;
+  border: 1px solid #dadce0;
+}
+
+.conf-badge.expired {
+  background: #e8eaed;
+  color: #5f6368;
+}
+
+/* ===== 右側：共同作者 ===== */
 .coauthors-count {
   font-size: 11px;
   font-weight: 600;
@@ -150,34 +586,11 @@ body {
   cursor: default;
 }
 
-.coauthors-list {
-  flex: 1;
-  overflow-y: auto;
-  margin-top: 8px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding-right: 2px;
-}
-
-.coauthors-list::-webkit-scrollbar {
-  width: 5px;
-}
-
-.coauthors-list::-webkit-scrollbar-thumb {
-  background: #dadce0;
-  border-radius: 999px;
-}
-
-.coauthors-list::-webkit-scrollbar-track {
-  background: transparent;
-}
-
 .coauthor-item {
   width: 100%;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 9px;
   padding: 7px 8px;
   border-radius: 10px;
   border: 1px solid transparent;
@@ -204,8 +617,8 @@ body {
 }
 
 .coauthor-avatar {
-  width: 34px;
-  height: 34px;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
   object-fit: cover;
   border: 1px solid #e8eaed;
@@ -213,8 +626,8 @@ body {
 }
 
 .coauthor-avatar-fallback {
-  width: 34px;
-  height: 34px;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
   background: #5f6368;
   color: #ffffff;
@@ -256,6 +669,7 @@ body {
   padding: 24px 8px;
 }
 
+/* ===== 中央主面板 ===== */
 .card-header {
   display: flex;
   justify-content: space-between;
@@ -270,7 +684,7 @@ body {
   align-items: center;
   gap: 14px;
   flex: 1;
-  min-width: 260px;
+  min-width: 240px;
 }
 
 .avatar {
@@ -566,7 +980,6 @@ body {
   font-family: inherit;
 }
 
-/* 圖表分層與懸停互動 */
 .combo-chart-svg .bar-labels-layer,
 .combo-chart-svg .paper-labels-layer {
   pointer-events: none;
@@ -658,14 +1071,14 @@ body {
   color: #80868b;
 }
 
-@media (max-width: 920px) {
+@media (max-width: 1160px) {
   .dashboard-layout {
     grid-template-columns: 1fr;
   }
 
-  .coauthors-inner {
+  .side-inner {
     position: static;
-    max-height: 280px;
+    max-height: 320px;
   }
 }
 
