@@ -1,0 +1,22 @@
+{
+  "manifest_version": 3,
+  "name": "Google Scholar 新分頁儀表板",
+  "version": "4.0",
+  "description": "在新分頁即時顯示 Google Scholar 引用指標、完整歷年雙軸引用／發表趨勢圖、頭像、今日新增追蹤與共同作者快速切換。",
+  "permissions": [
+    "storage",
+    "alarms"
+  ],
+  "host_permissions": [
+    "https://scholar.google.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "chrome_url_overrides": {
+    "newtab": "newtab.html"
+  },
+  "action": {
+    "default_title": "Google Scholar 學術指標"
+  }
+}

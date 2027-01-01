@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>新分頁 - Google Scholar 儀表板</title>
+  <link rel="stylesheet" href="newtab.css" />
+</head>
+<body>
+  <div class="container">
+    <form class="search-box" action="https://www.google.com/search" method="GET">
+      <input type="text" name="q" placeholder="搜尋 Google 或輸入網址..." autocomplete="off" />
+      <button type="submit">搜尋</button>
+    </form>
+
+    <div class="dashboard-layout">
+      <div class="card main-card">
+        <div class="card-header">
+          <div class="profile-info">
+            <img
+              id="profile-avatar"
+              class="avatar hidden"
+              alt="學者頭像"
+              referrerpolicy="no-referrer"
+            />
+            <div id="avatar-fallback" class="avatar avatar-fallback">G</div>
+            <div>
+              <h2 class="title" id="profile-name">Google Scholar 學術指標</h2>
+              <p class="affiliation" id="profile-affiliation"></p>
+              <div id="profile-interests" class="interests"></div>
+              <p class="subtitle">最後更新：<span id="last-updated">尚未更新</span></p>
+            </div>
+          </div>
+          <div class="header-actions">
+            <button id="settings-btn" type="button" class="btn secondary" title="設定主要 Google Scholar">⚙ 設定</button>
+            <button id="refresh-btn" type="button" class="btn secondary">立即更新</button>
+            <a
+              id="profile-link"
+              href="https://scholar.google.com/"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn primary"
+            >開啟主頁</a>
+          </div>
+        </div>
+
+        <div id="settings-panel" class="settings-panel hidden">
+          <label for="user-id-input">輸入主要 Google Scholar 個人主頁網址或 User ID：</label>
+          <div class="settings-row">
+            <input type="text" id="user-id-input" placeholder="例如：vP2mWy0AAAAJ 或完整網址..." />
+            <button id="save-user-btn" type="button" class="btn primary">儲存並更新</button>
+            <button id="cancel-settings-btn" type="button" class="btn secondary">取消</button>
+          </div>
+          <p class="settings-hint">💡 可直接貼上如 <code>https://scholar.google.com/citations?user=XXXX</code> 的網址，系統會自動擷取 User ID。</p>
+        </div>
+
+        <div id="error-banner" class="error-banner hidden"></div>
+
+        <div class="stats-grid">
+          <div class="stat-item">
+            <div class="stat-label">總引用次數</div>
+            <div class="stat-value highlight" id="cit-all">-</div>
+            <div class="stat-sub">近 5 年：<span id="cit-recent">-</span></div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-label">h-index</div>
+            <div class="stat-value" id="h-all">-</div>
+            <div class="stat-sub">近 5 年：<span id="h-recent">-</span></div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-label">i10-index</div>
+            <div class="stat-value" id="i10-all">-</div>
+            <div class="stat-sub">近 5 年：<span id="i10-recent">-</span></div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-label">總篇數 <span class="stat-label-note" id="papers-start-note"></span></div>
+            <div class="stat-value" id="papers-all">-</div>
+            <div class="stat-sub">近 5 年：<span id="papers-recent">-</span></div>
+          </div>
+        </div>
+
+        <div class="chart-section">
+          <div id="chart-container" class="chart-container">
+            <div class="chart-empty">尚無年度圖表資料，點擊「立即更新」載入</div>
+          </div>
+        </div>
+      </div>
+
+      <aside class="card coauthors-card" aria-label="共同作者">
+        <div class="coauthors-inner">
+          <div class="coauthors-header">
+            <h3 class="coauthors-title">共同作者</h3>
+            <span id="coauthors-count" class="coauthors-count">0</span>
+          </div>
+          <div id="back-home-wrap" class="back-home-wrap hidden">
+            <button id="back-home-btn" type="button" class="back-home-btn">← 返回我的主頁</button>
+          </div>
+          <div id="coauthors-list" class="coauthors-list">
+            <div class="coauthors-empty">點擊「立即更新」載入共同作者</div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script src="newtab.js"></script>
+</body>
+</html>
