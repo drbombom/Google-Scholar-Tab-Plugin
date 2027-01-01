@@ -6,7 +6,7 @@
 
 > 「並非所有能被數出來的東西都算數，也並非所有算數的東西都能被數出來。」  
 > *"Not everything that can be counted counts, and not everything that counts can be counted."*  
-> —— William Bruce Cameron, *Informal Sociology* (1963)（常被誤傳為愛因斯坦名言）
+> —— William Bruce Cameron, *Informal Sociology* (1963)
 
 指標只是過程中的風景，不是人生的成績單。期許我們都能在追求學術的路上，成為更健康、更好的人，用更長的時間，為這個世界做出不同且有意義的貢獻。
 
