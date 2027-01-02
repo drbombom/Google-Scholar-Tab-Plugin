@@ -1,9 +1,9 @@
 {
   "manifest_version": 3,
   "name": "Google Scholar 新分頁儀表板",
-  "version": "1.2",
-  "version_name": "beta v1.2",
-  "description": "在新分頁即時顯示 Google Scholar 引用指標、完整歷年雙軸趨勢圖、共同作者快速切換、多 Program 研討會倒數計時器，以及當地今日／明日天氣預報。",
+  "version": "1.3",
+  "version_name": "beta v1.3",
+  "description": "在新分頁即時顯示 Google Scholar 引用指標、完整歷年雙軸趨勢圖、今日新增引用明細、共同作者快速切換、多 Program 研討會倒數計時器、當地今日／明日天氣預報，並支援深淺色主題切換。",
   "permissions": [
     "storage",
     "alarms"
@@ -22,8 +22,5 @@
   },
   "chrome_url_overrides": {
     "newtab": "newtab.html"
-  },
-  "action": {
-    "default_title": "Google Scholar 學術指標"
   }
 }

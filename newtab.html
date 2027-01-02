@@ -13,7 +13,12 @@
         <input type="text" name="q" placeholder="搜尋 Google 或輸入網址..." autocomplete="off" />
         <button type="submit">搜尋</button>
       </form>
-      <div class="version-badge">beta v1.2</div>
+      <div class="top-bar-right">
+        <div class="version-badge">beta v1.3</div>
+        <button id="theme-toggle-btn" type="button" class="theme-toggle-btn" role="switch" aria-checked="false" title="切換深色／淺色主題">
+          <span id="theme-toggle-label" class="theme-toggle-label">☀️ 淺色</span>
+        </button>
+      </div>
     </div>
 
     <div class="dashboard-layout">
@@ -219,6 +224,17 @@
       </div>
     </section>
 
+    <!-- 天氣列下方：今日新增引用明細區塊（僅在今日有新增引用時自動顯示） -->
+    <section id="today-citations-section" class="card citations-today-card hidden" aria-label="今日新增引用">
+      <div class="citations-today-head">
+        <div class="citations-today-title-wrap">
+          <span class="citations-today-title">🎉 今日新增引用</span>
+          <span id="today-citations-badge" class="citations-today-badge">+0</span>
+        </div>
+        <button id="toggle-citations-btn" type="button" class="text-btn" title="收合或展開今日新增引用明細">收合 ▾</button>
+      </div>
+      <div id="today-citations-list" class="citations-today-list"></div>
+    </section>
   </div>
 
   <script src="newtab.js"></script>

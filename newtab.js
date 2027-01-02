@@ -1349,6 +1349,7 @@ function renderStats(stats) {
   }
 
   renderCoauthors(stats);
+  renderTodayNewCitations(stats);
 
   const d = stats.diff || {};
   const td = stats.todayDiff || {};
@@ -1850,9 +1851,197 @@ function initWeatherUI() {
   });
 }
 
+
+/* =========================================================
+ * 深色／淺色主題切換（保留配色設定）
+ * ========================================================= */
+
+function applyTheme(theme) {
+  const isDark = theme === "dark";
+  document.documentElement.setAttribute("data-theme", isDark ? "dark" : "light");
+
+  const btn = document.getElementById("theme-toggle-btn");
+  const label = document.getElementById("theme-toggle-label");
+  if (btn) {
+    btn.setAttribute("aria-checked", isDark ? "true" : "false");
+    btn.title = isDark ? "目前已套用深色模式，點擊切換淺色" : "目前已套用淺色模式，點擊切換深色";
+  }
+  if (label) {
+    label.textContent = isDark ? "🌙 深色" : "☀️ 淺色";
+  }
+}
+
+function initThemeUI() {
+  let cachedTheme = "light";
+  try {
+    if (localStorage.getItem("scholarTheme") === "dark") {
+      cachedTheme = "dark";
+    }
+  } catch (_e) {}
+  applyTheme(cachedTheme);
+
+  chrome.storage.local.get(["scholarTheme"], ({ scholarTheme }) => {
+    const resolved = scholarTheme === "dark" ? "dark" : (scholarTheme === "light" ? "light" : cachedTheme);
+    applyTheme(resolved);
+    try {
+      localStorage.setItem("scholarTheme", resolved);
+    } catch (_e) {}
+  });
+
+  const btn = document.getElementById("theme-toggle-btn");
+  if (!btn) return;
+  btn.addEventListener("click", () => {
+    const current = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+    const next = current === "dark" ? "light" : "dark";
+    applyTheme(next);
+    chrome.storage.local.set({ scholarTheme: next });
+    try {
+      localStorage.setItem("scholarTheme", next);
+    } catch (_e) {}
+  });
+}
+
+/* =========================================================
+ * 天氣列下方：今日新增引用明細區塊
+ * ========================================================= */
+
+function renderTodayNewCitations(stats) {
+  const sectionEl = document.getElementById("today-citations-section");
+  const badgeEl = document.getElementById("today-citations-badge");
+  const listEl = document.getElementById("today-citations-list");
+  if (!sectionEl || !badgeEl || !listEl) return;
+
+  const items = Array.isArray(stats && stats.todayNewCitations) ? stats.todayNewCitations : [];
+  const todayGain = Number(stats && stats.todayDiff && stats.todayDiff.citationsAll) || 0;
+  const totalDelta = items.reduce((sum, it) => sum + (Number(it.delta) || 0), 0);
+  const displayGain = Math.max(todayGain, totalDelta);
+
+  if (items.length === 0 && displayGain <= 0) {
+    sectionEl.classList.add("hidden");
+    listEl.innerHTML = "";
+    return;
+  }
+
+  badgeEl.textContent = `+${displayGain}`;
+  listEl.innerHTML = "";
+
+  if (items.length === 0) {
+    const note = document.createElement("div");
+    note.className = "citing-note";
+    note.textContent = `今日總引用次數 +${displayGain}，Google Scholar 尚未同步更新至個別論文列，將於下次更新時自動顯示詳細引用來源。`;
+    listEl.appendChild(note);
+    sectionEl.classList.remove("hidden");
+    return;
+  }
+
+  items.forEach((cited) => {
+    const group = document.createElement("div");
+    group.className = "cited-paper-group";
+
+    const header = document.createElement("div");
+    header.className = "cited-paper-header";
+
+    const titleWrap = document.createElement("div");
+    titleWrap.className = "cited-paper-title-wrap";
+
+    const deltaTag = document.createElement("span");
+    deltaTag.className = "cited-paper-tag";
+    deltaTag.textContent = `今日 +${cited.delta}`;
+    titleWrap.appendChild(deltaTag);
+
+    const safePaperUrl = sanitizeHttpUrl(cited.paperUrl);
+    if (safePaperUrl) {
+      const a = document.createElement("a");
+      a.className = "cited-paper-title";
+      a.href = safePaperUrl;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      a.textContent = cited.title || "未命名論文";
+      titleWrap.appendChild(a);
+    } else {
+      const span = document.createElement("span");
+      span.className = "cited-paper-title";
+      span.textContent = cited.title || "未命名論文";
+      titleWrap.appendChild(span);
+    }
+    header.appendChild(titleWrap);
+
+    const safeCitesUrl = sanitizeHttpUrl(cited.citesUrl);
+    if (safeCitesUrl) {
+      const citesLink = document.createElement("a");
+      citesLink.className = "cited-paper-link";
+      citesLink.href = safeCitesUrl;
+      citesLink.target = "_blank";
+      citesLink.rel = "noopener noreferrer";
+      citesLink.textContent = "在 Scholar 查看全部引用 ↗";
+      header.appendChild(citesLink);
+    }
+
+    group.appendChild(header);
+
+    const citingWrap = document.createElement("div");
+    citingWrap.className = "citing-items";
+
+    const citingList = Array.isArray(cited.citingPapers) ? cited.citingPapers : [];
+    if (citingList.length > 0) {
+      citingList.forEach((cp) => {
+        const card = document.createElement("div");
+        card.className = "citing-item";
+
+        const safeUrl = sanitizeHttpUrl(cp.url);
+        if (safeUrl) {
+          const tLink = document.createElement("a");
+          tLink.className = "citing-title";
+          tLink.href = safeUrl;
+          tLink.target = "_blank";
+          tLink.rel = "noopener noreferrer";
+          tLink.textContent = `引用篇名：${cp.title || "未提供"}`;
+          card.appendChild(tLink);
+        } else {
+          const tSpan = document.createElement("div");
+          tSpan.className = "citing-title no-url";
+          tSpan.textContent = `引用篇名：${cp.title || "未提供"}`;
+          card.appendChild(tSpan);
+        }
+
+        const metaGrid = document.createElement("div");
+        metaGrid.className = "citing-meta-grid";
+        metaGrid.innerHTML = [
+          `<span class="citing-meta-item"><b>作者：</b>${escapeHtml(cp.authors || "未提供")}</span>`,
+          `<span class="citing-meta-item"><b>單位：</b>${escapeHtml(cp.affiliation || "未公開")}</span>`,
+          `<span class="citing-meta-item"><b>發表／刊登：</b>${escapeHtml(cp.venue || "未提供")}</span>`
+        ].join("");
+        card.appendChild(metaGrid);
+
+        citingWrap.appendChild(card);
+      });
+    } else {
+      const note = document.createElement("div");
+      note.className = "citing-note";
+      note.textContent = cited.warning || "暫未取得引用來源明細，可點擊右上角連結直接於 Google Scholar 查看。";
+      citingWrap.appendChild(note);
+    }
+
+    group.appendChild(citingWrap);
+    listEl.appendChild(group);
+  });
+
+  sectionEl.classList.remove("hidden");
+}
+
 document.addEventListener("DOMContentLoaded", () => {
+  initThemeUI();
   initConferencesUI();
   initWeatherUI();
+
+  const toggleCitationsBtn = document.getElementById("toggle-citations-btn");
+  const citationsListEl = document.getElementById("today-citations-list");
+  if (toggleCitationsBtn && citationsListEl) {
+    toggleCitationsBtn.addEventListener("click", () => {
+      const isHidden = citationsListEl.classList.toggle("hidden");
+      toggleCitationsBtn.textContent = isHidden ? "展開 ▸" : "收合 ▾";
+    });
+  }
 
   const settingsBtn = document.getElementById("settings-btn");
   const settingsPanel = document.getElementById("settings-panel");

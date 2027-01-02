@@ -45,16 +45,46 @@ body {
   width: 100%;
 }
 
-.version-badge {
+.top-bar-right {
   grid-column: 3;
-  justify-self: start;
-  margin-left: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding-left: 12px;
+}
+
+.version-badge {
   font-size: 11.5px;
   font-weight: 500;
   color: #80868b;
   letter-spacing: 0.3px;
   white-space: nowrap;
   user-select: none;
+}
+
+.theme-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #ffffff;
+  border: 1px solid #dadce0;
+  border-radius: 999px;
+  padding: 5px 12px;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #3c4043;
+  white-space: nowrap;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
+  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.theme-toggle-btn:hover {
+  background: #f1f3f4;
+  border-color: #bdc1c6;
 }
 
 .search-box input {
@@ -1111,9 +1141,10 @@ body {
     grid-column: 1;
   }
 
-  .version-badge {
+  .top-bar-right {
     grid-column: 2;
-    margin-left: 0;
+    width: auto;
+    padding-left: 0;
   }
 }
 
@@ -1445,4 +1476,489 @@ body {
     justify-content: flex-start;
     gap: 8px 16px;
   }
+}
+
+/* ===== 天氣列下方：今日新增引用明細 ===== */
+.citations-today-card {
+  padding: 12px 16px;
+  border-radius: 12px;
+  border-left: 4px solid #1e8e3e;
+}
+
+.citations-today-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.citations-today-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.citations-today-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #137333;
+}
+
+.citations-today-badge {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #e6f4ea;
+  color: #137333;
+  border: 1px solid #34a853;
+}
+
+.citations-today-list {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cited-paper-group {
+  background: #f8f9fa;
+  border: 1px solid #e8eaed;
+  border-radius: 10px;
+  padding: 9px 12px;
+}
+
+.cited-paper-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.cited-paper-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  flex: 1;
+}
+
+.cited-paper-tag {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: #e6f4ea;
+  color: #137333;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.cited-paper-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: #202124;
+  text-decoration: none;
+}
+
+.cited-paper-title:hover {
+  color: #1a73e8;
+  text-decoration: underline;
+}
+
+.cited-paper-link {
+  font-size: 11px;
+  font-weight: 600;
+  color: #1967d2;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.cited-paper-link:hover {
+  text-decoration: underline;
+}
+
+.citing-items {
+  margin-top: 8px;
+  padding-top: 7px;
+  border-top: 1px dashed #dadce0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.citing-item {
+  background: #ffffff;
+  border: 1px solid #e8eaed;
+  border-radius: 8px;
+  padding: 7px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.citing-title {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #1967d2;
+  text-decoration: none;
+  line-height: 1.35;
+}
+
+.citing-title:hover {
+  text-decoration: underline;
+}
+
+.citing-title.no-url {
+  color: #202124;
+}
+
+.citing-title.no-url:hover {
+  text-decoration: none;
+}
+
+.citing-meta-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font-size: 11.5px;
+  color: #5f6368;
+  line-height: 1.4;
+}
+
+.citing-meta-item b {
+  color: #3c4043;
+  font-weight: 600;
+}
+
+.citing-note {
+  font-size: 11.5px;
+  color: #70757a;
+  margin-top: 4px;
+}
+
+/* =========================================================
+ * 深色系主題配色（Dark Mode: html[data-theme="dark"]）
+ * ========================================================= */
+html[data-theme="dark"] body {
+  background-color: #0f172a;
+  color: #e2e8f0;
+}
+
+html[data-theme="dark"] .search-box {
+  background: #1e293b;
+  border-color: #334155;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+}
+
+html[data-theme="dark"] .search-box input {
+  color: #f1f5f9;
+}
+
+html[data-theme="dark"] .search-box input::placeholder {
+  color: #64748b;
+}
+
+html[data-theme="dark"] .search-box button,
+html[data-theme="dark"] .btn.primary {
+  background: #3b82f6;
+  color: #ffffff;
+}
+
+html[data-theme="dark"] .search-box button:hover,
+html[data-theme="dark"] .btn.primary:hover {
+  background: #2563eb;
+}
+
+html[data-theme="dark"] .version-badge {
+  color: #64748b;
+}
+
+html[data-theme="dark"] .theme-toggle-btn {
+  background: #1e293b;
+  border-color: #334155;
+  color: #e2e8f0;
+}
+
+html[data-theme="dark"] .theme-toggle-btn:hover {
+  background: #263348;
+  border-color: #475569;
+}
+
+html[data-theme="dark"] .card {
+  background: #1e293b;
+  border-color: #334155;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.28);
+}
+
+html[data-theme="dark"] .side-header,
+html[data-theme="dark"] .chart-section,
+html[data-theme="dark"] .weather-settings {
+  border-color: #334155;
+}
+
+html[data-theme="dark"] .side-title,
+html[data-theme="dark"] .title,
+html[data-theme="dark"] .stat-value,
+html[data-theme="dark"] .coauthor-name,
+html[data-theme="dark"] .prog-name,
+html[data-theme="dark"] .chart-title,
+html[data-theme="dark"] .w-day-tag,
+html[data-theme="dark"] .w-temp,
+html[data-theme="dark"] .cited-paper-title,
+html[data-theme="dark"] .citing-title.no-url,
+html[data-theme="dark"] .conf-link.no-url {
+  color: #f1f5f9;
+}
+
+html[data-theme="dark"] .affiliation,
+html[data-theme="dark"] .settings-panel label,
+html[data-theme="dark"] .citing-meta-item b {
+  color: #cbd5e1;
+}
+
+html[data-theme="dark"] .subtitle,
+html[data-theme="dark"] .stat-label,
+html[data-theme="dark"] .stat-label-note,
+html[data-theme="dark"] .stat-sub,
+html[data-theme="dark"] .coauthor-aff,
+html[data-theme="dark"] .conf-summary-label,
+html[data-theme="dark"] .prog-date,
+html[data-theme="dark"] .conf-programs-header,
+html[data-theme="dark"] .settings-hint,
+html[data-theme="dark"] .chart-legend,
+html[data-theme="dark"] .chart-hover-hint,
+html[data-theme="dark"] .chart-empty,
+html[data-theme="dark"] .coauthors-empty,
+html[data-theme="dark"] .w-day-meta,
+html[data-theme="dark"] .w-feels,
+html[data-theme="dark"] .weather-settings-foot,
+html[data-theme="dark"] .weather-credit a,
+html[data-theme="dark"] .citing-meta-grid,
+html[data-theme="dark"] .citing-note {
+  color: #94a3b8;
+}
+
+html[data-theme="dark"] .stat-value.highlight,
+html[data-theme="dark"] .conf-link,
+html[data-theme="dark"] .weather-loc-btn,
+html[data-theme="dark"] .text-btn,
+html[data-theme="dark"] .cited-paper-link,
+html[data-theme="dark"] .citing-title {
+  color: #60a5fa;
+}
+
+html[data-theme="dark"] .cited-paper-title:hover {
+  color: #60a5fa;
+}
+
+html[data-theme="dark"] .stat-item,
+html[data-theme="dark"] .conf-item,
+html[data-theme="dark"] .coauthor-item,
+html[data-theme="dark"] .prog-row,
+html[data-theme="dark"] .conf-form,
+html[data-theme="dark"] .settings-panel,
+html[data-theme="dark"] .cited-paper-group {
+  background: #0f172a;
+  border-color: #334155;
+}
+
+html[data-theme="dark"] .conf-item:hover,
+html[data-theme="dark"] .coauthor-item:hover {
+  background: #172554;
+  border-color: #3b82f6;
+}
+
+html[data-theme="dark"] .conf-item.expanded {
+  background: #162235;
+  border-color: #3b82f6;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+}
+
+html[data-theme="dark"] .prog-row.next-up {
+  background: #172554;
+}
+
+html[data-theme="dark"] .conf-programs-list,
+html[data-theme="dark"] .citing-items {
+  border-top-color: #334155;
+}
+
+html[data-theme="dark"] .citing-item {
+  background: #1e293b;
+  border-color: #334155;
+}
+
+html[data-theme="dark"] .btn.secondary,
+html[data-theme="dark"] .weather-city-option {
+  background: #0f172a;
+  color: #e2e8f0;
+  border-color: #475569;
+}
+
+html[data-theme="dark"] .btn.secondary:hover,
+html[data-theme="dark"] .weather-city-option:hover,
+html[data-theme="dark"] .weather-loc-btn:hover,
+html[data-theme="dark"] .weather-icon-btn:hover,
+html[data-theme="dark"] .conf-toggle-btn:hover,
+html[data-theme="dark"] .conf-edit-btn:hover,
+html[data-theme="dark"] .text-btn:hover {
+  background: #263348;
+  color: #f1f5f9;
+}
+
+html[data-theme="dark"] .conf-form input,
+html[data-theme="dark"] .conf-json-textarea,
+html[data-theme="dark"] .settings-row input,
+html[data-theme="dark"] .weather-settings-row input {
+  background: #1e293b;
+  color: #f1f5f9;
+  border-color: #475569;
+  color-scheme: dark;
+}
+
+html[data-theme="dark"] .settings-hint code {
+  background: #334155;
+  color: #e2e8f0;
+}
+
+html[data-theme="dark"] .icon-btn,
+html[data-theme="dark"] .interest-tag,
+html[data-theme="dark"] .coauthors-count,
+html[data-theme="dark"] .back-home-btn,
+html[data-theme="dark"] .conf-badge.normal,
+html[data-theme="dark"] .w-chip.rain-low {
+  background: rgba(59, 130, 246, 0.2);
+  color: #93c5fd;
+  border-color: rgba(59, 130, 246, 0.35);
+}
+
+html[data-theme="dark"] .icon-btn:hover,
+html[data-theme="dark"] .back-home-btn:hover {
+  background: rgba(59, 130, 246, 0.32);
+}
+
+html[data-theme="dark"] .icon-btn.secondary-pill,
+html[data-theme="dark"] .w-chip.diff,
+html[data-theme="dark"] .conf-badge.tba,
+html[data-theme="dark"] .conf-badge.expired {
+  background: #334155;
+  color: #cbd5e1;
+  border-color: #475569;
+}
+
+html[data-theme="dark"] .conf-badge.urgent,
+html[data-theme="dark"] .w-chip.rain-high,
+html[data-theme="dark"] .error-banner,
+html[data-theme="dark"] .btn.danger {
+  background: rgba(239, 68, 68, 0.2);
+  color: #fca5a5;
+  border-color: rgba(239, 68, 68, 0.38);
+}
+
+html[data-theme="dark"] .conf-badge.soon,
+html[data-theme="dark"] .w-chip.diff-high {
+  background: rgba(245, 158, 11, 0.2);
+  color: #fcd34d;
+}
+
+html[data-theme="dark"] .weather-current-pill {
+  background: #0f172a;
+  border-color: #334155;
+  color: #cbd5e1;
+}
+
+html[data-theme="dark"] .weather-sep {
+  color: #334155;
+}
+
+html[data-theme="dark"] .weather-icon-btn,
+html[data-theme="dark"] .conf-toggle-btn,
+html[data-theme="dark"] .conf-edit-btn {
+  color: #94a3b8;
+}
+
+html[data-theme="dark"] .avatar,
+html[data-theme="dark"] .coauthor-avatar {
+  border-color: #475569;
+}
+
+html[data-theme="dark"] .stat-item.changed {
+  background: rgba(34, 197, 94, 0.14);
+  border-color: #22c55e;
+}
+
+html[data-theme="dark"] .stat-item.changed-down {
+  background: rgba(245, 158, 11, 0.14);
+  border-color: #f59e0b;
+}
+
+html[data-theme="dark"] .today-badge,
+html[data-theme="dark"] .citations-today-badge,
+html[data-theme="dark"] .cited-paper-tag {
+  background: rgba(34, 197, 94, 0.2);
+  color: #86efac;
+  border-color: rgba(34, 197, 94, 0.45);
+}
+
+html[data-theme="dark"] .citations-today-card {
+  border-left-color: #22c55e;
+}
+
+html[data-theme="dark"] .citations-today-title {
+  color: #86efac;
+}
+
+html[data-theme="dark"] .conf-form-msg.info,
+html[data-theme="dark"] .weather-msg.info {
+  color: #86efac;
+}
+
+html[data-theme="dark"] .conf-form-msg,
+html[data-theme="dark"] .weather-msg {
+  color: #fca5a5;
+}
+
+/* 深色模式下的 SVG 雙軸圖表與捲軸適配 */
+html[data-theme="dark"] .legend-dot.line {
+  background: #e2e8f0;
+}
+
+html[data-theme="dark"] .legend-dot.line::after {
+  background: #1e293b;
+  border-color: #e2e8f0;
+}
+
+html[data-theme="dark"] .combo-chart-svg .grid-layer line {
+  stroke: #334155;
+}
+
+html[data-theme="dark"] .combo-chart-svg .grid-layer text {
+  fill: #94a3b8;
+}
+
+html[data-theme="dark"] .combo-chart-svg .bar-labels-layer text {
+  fill: #cbd5e1;
+  stroke: #1e293b;
+}
+
+html[data-theme="dark"] .combo-chart-svg .paper-line-visible {
+  stroke: #e2e8f0;
+}
+
+html[data-theme="dark"] .combo-chart-svg .paper-dot-visible {
+  fill: #1e293b;
+  stroke: #e2e8f0;
+}
+
+html[data-theme="dark"] .combo-chart-svg .paper-labels-layer text {
+  fill: #f1f5f9;
+  stroke: #1e293b;
+}
+
+html[data-theme="dark"] .side-list::-webkit-scrollbar-thumb,
+html[data-theme="dark"] .conf-programs-editor::-webkit-scrollbar-thumb,
+html[data-theme="dark"] .conf-json-textarea::-webkit-scrollbar-thumb {
+  background: #475569;
 }

@@ -1,4 +1,4 @@
-// Google Scholar 新分頁儀表板 beta v1.2 — 背景服務程式（含研討會多 Program 自動解析）
+// Google Scholar 新分頁儀表板 beta v1.3 — 背景服務程式（含研討會多 Program 自動解析）
 const DEFAULT_USER_ID = "vP2mWy0AAAAJ";
 const ALARM_NAME = "scholarRefresh";
 const REFRESH_INTERVAL_MINUTES = 60;
@@ -342,22 +342,72 @@ function parseChartCounts(html) {
 }
 
 /**
- * 解析單頁論文清單中的發表年份與總列數，並檢查是否還有下一頁
+ * 正規化 Google Scholar 站內連結
+ */
+function normalizeScholarLink(rawHref) {
+  const decoded = decodeHtmlEntities(String(rawHref || "")).trim();
+  if (!decoded) return "";
+  if (decoded.startsWith("//")) return `https:${decoded}`;
+  if (decoded.startsWith("/")) return `https://scholar.google.com${decoded}`;
+  return /^https?:\/\//i.test(decoded) ? decoded : "";
+}
+
+/**
+ * 解析單頁論文清單中的發表年份、每篇論文引用數與引用連結，並檢查是否還有下一頁
  */
 function parsePapersPage(html) {
   const years = [];
+  const papers = [];
   let rowCount = 0;
   const rowRegex = /<tr\b[^>]*class=["'][^"']*\bgsc_a_tr\b[^"']*["'][^>]*>([\s\S]*?)<\/tr>/gi;
   let rm;
   while ((rm = rowRegex.exec(html)) !== null) {
     rowCount += 1;
     const rowHtml = rm[1];
+
+    let year = null;
     const yearCellMatch = rowHtml.match(/<td\b[^>]*class=["'][^"']*\bgsc_a_y\b[^"']*["'][^>]*>([\s\S]*?)<\/td>/i);
     if (yearCellMatch) {
       const yMatch = stripTags(yearCellMatch[1]).match(/\b(19|20)\d{2}\b/);
       if (yMatch) {
-        years.push(parseInt(yMatch[0], 10));
+        year = parseInt(yMatch[0], 10);
+        years.push(year);
       }
+    }
+
+    let title = "";
+    let paperUrl = "";
+    let key = "";
+    const titleMatch = rowHtml.match(/<a\b[^>]*class=["'][^"']*\bgsc_a_at\b[^"']*["'][^>]*>([\s\S]*?)<\/a>/i);
+    if (titleMatch) {
+      title = stripTags(titleMatch[1]);
+      const hrefMatch = titleMatch[0].match(/\bhref=["']([^"']+)["']/i);
+      if (hrefMatch) {
+        paperUrl = normalizeScholarLink(hrefMatch[1]);
+        const viewIdMatch = paperUrl.match(/[?&]citation_for_view=([^&]+)/i);
+        if (viewIdMatch) {
+          key = decodeURIComponent(viewIdMatch[1]);
+        }
+      }
+    }
+    if (!key && title) {
+      key = `${title.toLowerCase().slice(0, 80)}|${year || ""}`;
+    }
+
+    let citations = 0;
+    let citesUrl = "";
+    const citeMatch = rowHtml.match(/<a\b[^>]*class=["'][^"']*\bgsc_a_ac\b[^"']*["'][^>]*>([\s\S]*?)<\/a>/i);
+    if (citeMatch) {
+      const numStr = stripTags(citeMatch[1]).replace(/[^\d]/g, "");
+      citations = parseInt(numStr, 10) || 0;
+      const hrefMatch = citeMatch[0].match(/\bhref=["']([^"']+)["']/i);
+      if (hrefMatch) {
+        citesUrl = normalizeScholarLink(hrefMatch[1]);
+      }
+    }
+
+    if (key && title) {
+      papers.push({ key, title, paperUrl, year, citations, citesUrl });
     }
   }
 
@@ -366,8 +416,234 @@ function parsePapersPage(html) {
 
   return {
     years,
+    papers,
     rowCount,
     hasMore: moreEnabled && rowCount >= PAGE_SIZE
+  };
+}
+
+/**
+ * 將 Google Scholar 引用清單網址加上依日期排序（最新優先）參數
+ */
+function buildNewestCitesUrl(citesUrl) {
+  if (!citesUrl) return "";
+  try {
+    const u = new URL(citesUrl);
+    u.searchParams.set("scisbd", "1");
+    u.searchParams.set("hl", "zh-TW");
+    return u.href;
+  } catch (_e) {
+    return citesUrl;
+  }
+}
+
+/**
+ * 解析 Google Scholar「被引用」頁面上的最新引用論文清單
+ */
+function parseCitingResultsHtml(html, maxItems = 3) {
+  const results = [];
+  const blocks = extractAllDivContentsByClass(html, "gs_ri");
+
+  for (let i = 0; i < blocks.length && results.length < maxItems; i++) {
+    const block = blocks[i];
+
+    let title = "";
+    let url = "";
+    const rtMatch = block.match(/<h3\b[^>]*class=["'][^"']*\bgs_rt\b[^"']*["'][^>]*>([\s\S]*?)<\/h3>/i);
+    if (rtMatch) {
+      const rtInner = rtMatch[1].replace(/<span\b[^>]*class=["'][^"']*\bgs_ct[uc]?\b[^"']*["'][^>]*>[\s\S]*?<\/span>/gi, " ");
+      const linkMatch = rtInner.match(/<a\b[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/i);
+      if (linkMatch) {
+        url = normalizeScholarLink(linkMatch[1]);
+        title = stripTags(linkMatch[2]);
+      } else {
+        title = stripTags(rtInner);
+      }
+    }
+    if (!title) continue;
+
+    let authors = "";
+    let venue = "";
+    let firstAuthorUserId = "";
+    const gsaMatch = block.match(/<div\b[^>]*class=["'][^"']*\bgs_a\b[^"']*["'][^>]*>([\s\S]*?)<\/div>/i);
+    if (gsaMatch) {
+      const gsaHtml = gsaMatch[1];
+      const authorLinkMatch = gsaHtml.match(/<a\b[^>]*href=["'][^"']*[?&]user=([^&"']+)[^"']*["'][^>]*>/i);
+      if (authorLinkMatch) {
+        firstAuthorUserId = decodeHtmlEntities(authorLinkMatch[1]).replace(/[^A-Za-z0-9_-]/g, "");
+      }
+
+      const gsaText = stripTags(gsaHtml);
+      const parts = gsaText.split(/\s+[-–—]\s+/).map((s) => s.trim()).filter(Boolean);
+      authors = parts[0] || "";
+      if (parts.length >= 3) {
+        venue = `${parts[1]} (${parts[2]})`;
+      } else if (parts.length === 2) {
+        venue = parts[1];
+      }
+    }
+
+    results.push({
+      title,
+      url,
+      authors: authors || "未提供",
+      affiliation: "",
+      venue: venue || "未提供",
+      firstAuthorUserId
+    });
+  }
+
+  return results;
+}
+
+/**
+ * 查詢並快取今日新增引用論文的詳細引用者資訊（嚴格節流避免觸發驗證碼）
+ */
+async function resolveTodayNewCitations(newlyCitedPapers, todayKey, userId, storedData) {
+  const MAX_PAPERS_TO_FETCH = 3;
+  const MAX_CITING_PER_PAPER = 3;
+  const MAX_AUTHOR_LOOKUPS = 3;
+
+  const citationCache = (storedData.scholarCitationCache && storedData.scholarCitationCache.date === todayKey)
+    ? { ...storedData.scholarCitationCache }
+    : { date: todayKey, entries: {} };
+  const authorAffCache = { ...(storedData.scholarAuthorAffCache || {}) };
+
+  let authorLookupsUsed = 0;
+  let rateLimited = false;
+  const resolved = [];
+
+  for (let i = 0; i < newlyCitedPapers.length; i++) {
+    const p = newlyCitedPapers[i];
+    const newestCitesUrl = buildNewestCitesUrl(p.citesUrl);
+    const cacheKey = `${userId}|${p.key}|${p.citations}`;
+
+    if (citationCache.entries[cacheKey]) {
+      resolved.push({
+        key: p.key,
+        title: p.title,
+        paperUrl: p.paperUrl,
+        year: p.year,
+        totalCitations: p.citations,
+        delta: p.delta,
+        citesUrl: newestCitesUrl,
+        citingPapers: citationCache.entries[cacheKey].citingPapers || [],
+        warning: citationCache.entries[cacheKey].warning || ""
+      });
+      continue;
+    }
+
+    if (i >= MAX_PAPERS_TO_FETCH || !newestCitesUrl || rateLimited) {
+      resolved.push({
+        key: p.key,
+        title: p.title,
+        paperUrl: p.paperUrl,
+        year: p.year,
+        totalCitations: p.citations,
+        delta: p.delta,
+        citesUrl: newestCitesUrl,
+        citingPapers: [],
+        warning: rateLimited
+          ? "已暫停自動抓取引用來源以避免觸發驗證碼，可點右側連結前往查看。"
+          : ""
+      });
+      continue;
+    }
+
+    let citingPapers = [];
+    let warning = "";
+
+    try {
+      await new Promise((r) => setTimeout(r, 350));
+      const resp = await fetchWithTimeout(newestCitesUrl, WEATHER_TIMEOUT_MS);
+      if (resp.status === 429) {
+        rateLimited = true;
+        warning = "Google Scholar 暫時限流（HTTP 429），可點擊右側連結直接查看引用來源。";
+      } else if (!resp.ok) {
+        warning = `無法讀取引用頁面（HTTP ${resp.status}）。`;
+      } else {
+        const html = await resp.text();
+        if (detectCaptcha(html)) {
+          rateLimited = true;
+          warning = "觸發 Google 驗證碼，請點擊右側連結直接於 Google Scholar 查看。";
+        } else {
+          const wantCount = Math.min(Math.max(p.delta, 1), MAX_CITING_PER_PAPER);
+          citingPapers = parseCitingResultsHtml(html, wantCount);
+
+          for (const cp of citingPapers) {
+            const uid = cp.firstAuthorUserId;
+            if (!uid) continue;
+            if (authorAffCache[uid] !== undefined) {
+              cp.affiliation = authorAffCache[uid];
+              continue;
+            }
+            if (authorLookupsUsed >= MAX_AUTHOR_LOOKUPS || rateLimited) continue;
+            authorLookupsUsed += 1;
+            try {
+              await new Promise((r) => setTimeout(r, 350));
+              const profResp = await fetchWithTimeout(
+                `https://scholar.google.com/citations?user=${encodeURIComponent(uid)}&hl=zh-TW`,
+                WEATHER_TIMEOUT_MS
+              );
+              if (profResp.status === 429) {
+                rateLimited = true;
+                break;
+              }
+              if (profResp.ok) {
+                const profHtml = await profResp.text();
+                if (detectCaptcha(profHtml)) {
+                  rateLimited = true;
+                  break;
+                }
+                const affMatch = profHtml.match(/<div\b[^>]*class=["'][^"']*\bgsc_prf_il\b[^"']*["'][^>]*>([\s\S]*?)<\/div>/i);
+                const aff = affMatch ? stripTags(affMatch[1]) : "";
+                authorAffCache[uid] = aff;
+                cp.affiliation = aff;
+              }
+            } catch (_affErr) {
+              // 忽略單一作者單位抓取異常
+            }
+          }
+        }
+      }
+    } catch (_err) {
+      warning = "讀取引用來源逾時，可點擊右側連結直接查看。";
+    }
+
+    const cleanCiting = citingPapers.map(({ title, url, authors, affiliation, venue }) => ({
+      title,
+      url,
+      authors,
+      affiliation,
+      venue
+    }));
+
+    if (!warning) {
+      citationCache.entries[cacheKey] = { citingPapers: cleanCiting, warning: "" };
+    }
+
+    resolved.push({
+      key: p.key,
+      title: p.title,
+      paperUrl: p.paperUrl,
+      year: p.year,
+      totalCitations: p.citations,
+      delta: p.delta,
+      citesUrl: newestCitesUrl,
+      citingPapers: cleanCiting,
+      warning
+    });
+  }
+
+  const affKeys = Object.keys(authorAffCache);
+  if (affKeys.length > 200) {
+    affKeys.slice(0, affKeys.length - 200).forEach((k) => delete authorAffCache[k]);
+  }
+
+  return {
+    todayNewCitations: resolved,
+    citationCache,
+    authorAffCache
   };
 }
 
@@ -529,7 +805,9 @@ async function fetchAndStoreStats(rawUserId, options = {}) {
     "scholarStats",
     "scholarDailyBaseline",
     "scholarUserId",
-    "scholarHomeProfile"
+    "scholarHomeProfile",
+    "scholarCitationCache",
+    "scholarAuthorAffCache"
   ]);
   const homeUserId = updateHomeUser ? userId : (stored.scholarUserId || userId);
   const prevStats =
@@ -564,12 +842,20 @@ async function fetchAndStoreStats(rawUserId, options = {}) {
     const citationsByYear = parseChartCounts(firstHtml);
 
     const papersByYear = {};
+    const allPapersMap = new Map();
     let totalPapers = 0;
     const addPaperPage = (parsed) => {
       totalPapers += parsed.rowCount;
       parsed.years.forEach((yr) => {
         papersByYear[yr] = (papersByYear[yr] || 0) + 1;
       });
+      if (Array.isArray(parsed.papers)) {
+        parsed.papers.forEach((p) => {
+          if (!allPapersMap.has(p.key)) {
+            allPapersMap.set(p.key, p);
+          }
+        });
+      }
     };
 
     const page0 = parsePapersPage(firstHtml);
@@ -676,6 +962,11 @@ async function fetchAndStoreStats(rawUserId, options = {}) {
         };
 
     const todayKey = formatDateKey();
+    const currentPaperCounts = {};
+    allPapersMap.forEach((p, key) => {
+      currentPaperCounts[key] = p.citations;
+    });
+
     let baseline = stored.scholarDailyBaseline;
     if (!baseline || baseline.date !== todayKey || baseline.userId !== userId || resetBaseline) {
       const baselineChartCounts = {};
@@ -689,8 +980,11 @@ async function fetchAndStoreStats(rawUserId, options = {}) {
         hIndexAll: metrics.hIndexAll,
         i10IndexAll: metrics.i10IndexAll,
         totalPapers,
-        chartCounts: baselineChartCounts
+        chartCounts: baselineChartCounts,
+        paperCounts: currentPaperCounts
       };
+    } else if (!baseline.paperCounts) {
+      baseline = { ...baseline, paperCounts: currentPaperCounts };
     }
 
     const todayDiff = {
@@ -699,6 +993,26 @@ async function fetchAndStoreStats(rawUserId, options = {}) {
       i10IndexAll: metrics.i10IndexAll - baseline.i10IndexAll,
       totalPapers: totalPapers - baseline.totalPapers
     };
+
+    const newlyCitedPapers = [];
+    allPapersMap.forEach((p, key) => {
+      const baseCount = baseline.paperCounts[key] !== undefined ? baseline.paperCounts[key] : 0;
+      const delta = p.citations - baseCount;
+      if (delta > 0) {
+        newlyCitedPapers.push({ ...p, delta });
+      }
+    });
+    newlyCitedPapers.sort((a, b) => b.delta - a.delta || b.citations - a.citations);
+
+    let todayNewCitations = [];
+    let updatedCitationCache = stored.scholarCitationCache || null;
+    let updatedAuthorAffCache = stored.scholarAuthorAffCache || null;
+    if (newlyCitedPapers.length > 0) {
+      const resolved = await resolveTodayNewCitations(newlyCitedPapers, todayKey, userId, stored);
+      todayNewCitations = resolved.todayNewCitations;
+      updatedCitationCache = resolved.citationCache;
+      updatedAuthorAffCache = resolved.authorAffCache;
+    }
 
     const chartData = [];
     for (let yr = startYear; yr <= endYear; yr++) {
@@ -743,6 +1057,7 @@ async function fetchAndStoreStats(rawUserId, options = {}) {
       chartData,
       diff: roundDiff,
       todayDiff,
+      todayNewCitations,
       lastUpdated: formatTimestamp(),
       error: null
     };
@@ -753,12 +1068,13 @@ async function fetchAndStoreStats(rawUserId, options = {}) {
       scholarDailyBaseline: baseline,
       scholarHomeProfile: homeProfile
     };
+    if (updatedCitationCache) toStore.scholarCitationCache = updatedCitationCache;
+    if (updatedAuthorAffCache) toStore.scholarAuthorAffCache = updatedAuthorAffCache;
     if (updateHomeUser || !stored.scholarUserId) {
       toStore.scholarUserId = userId;
     }
 
     await chrome.storage.local.set(toStore);
-    updateActionBadge(stats);
     return stats;
   } catch (err) {
     const errorMsg = err && err.message ? err.message : "背景抓取失敗，請稍後再試。";
@@ -788,35 +1104,8 @@ async function fetchAndStoreStats(rawUserId, options = {}) {
     }
 
     await chrome.storage.local.set(toStore);
-    updateActionBadge(fallbackStats);
     return fallbackStats;
   }
-}
-
-function updateActionBadge(stats) {
-  if (!chrome.action) return;
-  if (stats && stats.error) {
-    chrome.action.setBadgeText({ text: "!" });
-    chrome.action.setBadgeBackgroundColor({ color: "#D93025" });
-    chrome.action.setTitle({ title: `Google Scholar 更新異常：${stats.error}` });
-    return;
-  }
-
-  const cit = stats && typeof stats.citationsAll === "number" ? stats.citationsAll : null;
-  if (cit === null) {
-    chrome.action.setBadgeText({ text: "" });
-    return;
-  }
-
-  const badgeText = cit >= 10000 ? `${Math.floor(cit / 1000)}k` : String(cit);
-  const hasTodayGain = Boolean(stats.todayDiff && stats.todayDiff.citationsAll > 0);
-  chrome.action.setBadgeText({ text: badgeText });
-  chrome.action.setBadgeBackgroundColor({ color: hasTodayGain ? "#1E8E3E" : "#1A73E8" });
-
-  const todaySuffix = hasTodayGain ? ` (今日 +${stats.todayDiff.citationsAll})` : "";
-  chrome.action.setTitle({
-    title: `總引用: ${cit}${todaySuffix} | h-index: ${stats.hIndexAll ?? "-"} | 總篇數: ${stats.totalPapers ?? "-"}`
-  });
 }
 
 async function ensureAlarm() {
