@@ -1,4 +1,4 @@
-// Google Scholar 新分頁儀表板 v4.5 — 背景服務程式（含研討會多 Program 自動解析）
+// Google Scholar 新分頁儀表板 beta v1.2 — 背景服務程式（含研討會多 Program 自動解析）
 const DEFAULT_USER_ID = "vP2mWy0AAAAJ";
 const ALARM_NAME = "scholarRefresh";
 const REFRESH_INTERVAL_MINUTES = 60;
@@ -834,19 +834,183 @@ async function refreshCurrentUser() {
   return fetchAndStoreStats(scholarActiveUserId || scholarUserId || DEFAULT_USER_ID);
 }
 
+
+/* =========================================================
+ * Open-Meteo 當地今日／明日天氣預報（免 API Key、背景快取）
+ * ========================================================= */
+const DEFAULT_WEATHER_LOCATION = {
+  name: "台北",
+  latitude: 25.033,
+  longitude: 121.5654,
+  isAuto: false
+};
+const WEATHER_TIMEOUT_MS = 8000;
+
+async function fetchWithTimeout(url, timeoutMs = WEATHER_TIMEOUT_MS) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, {
+      credentials: "omit",
+      cache: "no-store",
+      signal: controller.signal
+    });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function fetchAndStoreWeather(locationOverride = null) {
+  const stored = await chrome.storage.local.get([
+    "scholarWeather",
+    "scholarWeatherLocation"
+  ]);
+  const loc = locationOverride || stored.scholarWeatherLocation || DEFAULT_WEATHER_LOCATION;
+  const lat = Number(loc.latitude);
+  const lon = Number(loc.longitude);
+  if (Number.isNaN(lat) || Number.isNaN(lon)) {
+    return { ...(stored.scholarWeather || {}), error: "座標格式不正確" };
+  }
+
+  const prevWeather = stored.scholarWeather || null;
+
+  try {
+    const apiUrl =
+      `https://api.open-meteo.com/v1/forecast?latitude=${encodeURIComponent(lat)}` +
+      `&longitude=${encodeURIComponent(lon)}` +
+      `&current=temperature_2m,apparent_temperature,weather_code` +
+      `&daily=weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_max,apparent_temperature_min,precipitation_probability_max` +
+      `&forecast_days=2&timezone=auto`;
+
+    const resp = await fetchWithTimeout(apiUrl, WEATHER_TIMEOUT_MS);
+    if (resp.status === 429) {
+      throw new Error("Open-Meteo 暫時限流（HTTP 429），稍後自動重試");
+    }
+    if (!resp.ok) {
+      throw new Error(`天氣服務連線異常（HTTP ${resp.status}）`);
+    }
+
+    const data = await resp.json();
+    const d = data && data.daily ? data.daily : null;
+    if (!d || !Array.isArray(d.temperature_2m_max) || d.temperature_2m_max.length < 2) {
+      throw new Error("天氣回傳格式不完整");
+    }
+
+    const buildDay = (idx) => {
+      const tempMax = Math.round(Number(d.temperature_2m_max[idx]));
+      const tempMin = Math.round(Number(d.temperature_2m_min[idx]));
+      const appMax = Math.round(Number(d.apparent_temperature_max[idx]));
+      const appMin = Math.round(Number(d.apparent_temperature_min[idx]));
+      const rainProbRaw = d.precipitation_probability_max ? d.precipitation_probability_max[idx] : 0;
+      const rainProb = Number.isFinite(Number(rainProbRaw)) ? Math.round(Number(rainProbRaw)) : 0;
+      const weatherCode = Number(d.weather_code ? d.weather_code[idx] : 0);
+      return {
+        date: d.time && d.time[idx] ? String(d.time[idx]) : "",
+        weatherCode,
+        tempMin,
+        tempMax,
+        tempDiff: Math.max(0, tempMax - tempMin),
+        appMin,
+        appMax,
+        rainProb
+      };
+    };
+
+    const cur = data.current || {};
+    let displayName = String(loc.name || "").trim();
+    if (!displayName || displayName === "目前位置") {
+      const tzCity = typeof data.timezone === "string" && data.timezone.includes("/")
+        ? data.timezone.split("/").pop().replace(/_/g, " ")
+        : "";
+      displayName = tzCity ? `目前位置 (${tzCity})` : "目前位置";
+    }
+
+    const cleanLoc = {
+      name: displayName,
+      latitude: lat,
+      longitude: lon,
+      isAuto: Boolean(loc.isAuto)
+    };
+
+    const weather = {
+      location: cleanLoc,
+      current: {
+        temp: Number.isFinite(Number(cur.temperature_2m)) ? Math.round(Number(cur.temperature_2m)) : null,
+        apparent: Number.isFinite(Number(cur.apparent_temperature)) ? Math.round(Number(cur.apparent_temperature)) : null,
+        weatherCode: Number.isFinite(Number(cur.weather_code)) ? Number(cur.weather_code) : null
+      },
+      today: buildDay(0),
+      tomorrow: buildDay(1),
+      fetchedAt: Date.now(),
+      lastUpdated: formatTimestamp(),
+      error: null
+    };
+
+    await chrome.storage.local.set({
+      scholarWeather: weather,
+      scholarWeatherLocation: cleanLoc
+    });
+    return weather;
+  } catch (err) {
+    const isAbort = err && err.name === "AbortError";
+    const errMsg = isAbort
+      ? "天氣連線逾時，顯示先前快取"
+      : (err && err.message ? err.message : "天氣更新失敗");
+
+    const fallback = prevWeather
+      ? { ...prevWeather, error: errMsg }
+      : { location: loc, today: null, tomorrow: null, current: null, lastUpdated: "", error: errMsg };
+
+    if (locationOverride) {
+      await chrome.storage.local.set({ scholarWeatherLocation: loc });
+    }
+    await chrome.storage.local.set({ scholarWeather: fallback });
+    return fallback;
+  }
+}
+
+async function searchWeatherCity(query) {
+  const q = String(query || "").trim();
+  if (!q) return { results: [] };
+
+  try {
+    const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=5&language=zh&format=json`;
+    const resp = await fetchWithTimeout(url, WEATHER_TIMEOUT_MS);
+    if (!resp.ok) {
+      return { error: `搜尋城市失敗（HTTP ${resp.status}）`, results: [] };
+    }
+    const data = await resp.json();
+    const list = Array.isArray(data && data.results) ? data.results : [];
+    return {
+      results: list.map((item) => ({
+        name: String(item.name || ""),
+        admin1: String(item.admin1 || ""),
+        country: String(item.country || ""),
+        latitude: Number(item.latitude),
+        longitude: Number(item.longitude)
+      }))
+    };
+  } catch (err) {
+    return {
+      error: err && err.name === "AbortError" ? "搜尋逾時，請稍後再試" : "搜尋城市失敗",
+      results: []
+    };
+  }
+}
+
 chrome.runtime.onInstalled.addListener(async () => {
   await ensureAlarm();
-  await refreshCurrentUser();
+  await Promise.allSettled([refreshCurrentUser(), fetchAndStoreWeather()]);
 });
 
 chrome.runtime.onStartup.addListener(async () => {
   await ensureAlarm();
-  await refreshCurrentUser();
+  await Promise.allSettled([refreshCurrentUser(), fetchAndStoreWeather()]);
 });
 
 chrome.alarms.onAlarm.addListener(async (alarm) => {
   if (alarm.name !== ALARM_NAME) return;
-  await refreshCurrentUser();
+  await Promise.allSettled([refreshCurrentUser(), fetchAndStoreWeather()]);
 });
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
@@ -868,6 +1032,21 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 
   if (message.action === "fetchConferenceMeta") {
     fetchConferenceMeta(message.url).then(sendResponse);
+    return true;
+  }
+
+  if (message.action === "refreshWeather") {
+    fetchAndStoreWeather().then(sendResponse);
+    return true;
+  }
+
+  if (message.action === "setWeatherLocation") {
+    fetchAndStoreWeather(message.location).then(sendResponse);
+    return true;
+  }
+
+  if (message.action === "searchWeatherCity") {
+    searchWeatherCity(message.query).then(sendResponse);
     return true;
   }
 

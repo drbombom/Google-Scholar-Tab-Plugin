@@ -1,7 +1,6 @@
 let isSwitchingScholar = false;
 let conferencesState = [];
 const expandedConfIds = new Set();
-let hasUserToggledConf = false;
 
 // 預設 7 大研討會與各 Program 截稿／重要時程（可透過 JSON 批次匯入，或點 ✎ 個別編輯）
 const DEFAULT_CONFERENCES = [
@@ -757,7 +756,6 @@ function showConfFormMsg(text, isInfo = false) {
 }
 
 function toggleConfExpand(confId) {
-  hasUserToggledConf = true;
   if (expandedConfIds.has(confId)) {
     expandedConfIds.delete(confId);
   } else {
@@ -792,12 +790,6 @@ function renderConferences() {
       if (a.rank === 2) return b.primary.info.diffMs - a.primary.info.diffMs;
       return a.primary.info.diffMs - b.primary.info.diffMs;
     });
-
-  // 預設自動展開「最快到期」的第一場研討會，其餘先收合
-  if (!hasUserToggledConf && sortedConfs.length > 0) {
-    expandedConfIds.clear();
-    expandedConfIds.add(sortedConfs[0].conf.id);
-  }
 
   listEl.innerHTML = "";
   sortedConfs.forEach(({ conf, sortedProgs, primary, allExpired }) => {
@@ -1018,7 +1010,6 @@ function initConferencesUI() {
       showConfJsonMsg(result.error, false);
       return;
     }
-    hasUserToggledConf = false;
     expandedConfIds.clear();
     saveConferences(result.data);
     closeJsonPanel();
@@ -1559,8 +1550,309 @@ function renderStats(stats) {
   }
 }
 
+
+/* =========================================================
+ * 三欄下方：Open-Meteo 當地今日／明日天氣列
+ * ========================================================= */
+
+function getWeatherMeta(code) {
+  const c = Number(code);
+  if (c === 0) return { icon: "☀️", label: "晴朗" };
+  if (c === 1) return { icon: "🌤️", label: "大致晴朗" };
+  if (c === 2) return { icon: "⛅", label: "多雲時晴" };
+  if (c === 3) return { icon: "☁️", label: "陰天" };
+  if (c === 45 || c === 48) return { icon: "🌫️", label: "起霧" };
+  if (c >= 51 && c <= 57) return { icon: "🌦️", label: "毛毛雨" };
+  if ((c >= 61 && c <= 67) || (c >= 80 && c <= 82)) return { icon: "🌧️", label: "降雨" };
+  if ((c >= 71 && c <= 77) || c === 85 || c === 86) return { icon: "❄️", label: "降雪" };
+  if (c >= 95 && c <= 99) return { icon: "⛈️", label: "雷雨" };
+  return { icon: "⛅", label: "多雲" };
+}
+
+function showWeatherMsg(text, isInfo = false) {
+  const msgEl = document.getElementById("weather-msg");
+  if (!msgEl) return;
+  msgEl.textContent = text || "";
+  msgEl.classList.toggle("info", Boolean(isInfo));
+}
+
+function formatWeatherDateMeta(dateStr, fallbackOffsetDays = 0) {
+  const weekdays = ["週日", "週一", "週二", "週三", "週四", "週五", "週六"];
+  let dt = null;
+  const m = String(dateStr || "").match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);
+  if (m) {
+    dt = new Date(parseInt(m[1], 10), parseInt(m[2], 10) - 1, parseInt(m[3], 10));
+  } else {
+    dt = new Date();
+    dt.setDate(dt.getDate() + fallbackOffsetDays);
+  }
+  const mm = String(dt.getMonth() + 1).padStart(2, "0");
+  const dd = String(dt.getDate()).padStart(2, "0");
+  const wd = weekdays[dt.getDay()];
+  return `${mm}/${dd} ${wd}`;
+}
+
+function updateWeatherDayLabel(prefix, dateStr) {
+  const labelEl = document.getElementById(`w-${prefix}-label`);
+  if (!labelEl) return;
+  const title = prefix === "today" ? "今日" : "明日";
+  const offset = prefix === "today" ? 0 : 1;
+  const dateMeta = formatWeatherDateMeta(dateStr, offset);
+  labelEl.innerHTML = `${title} <span class="w-day-meta">(${escapeHtml(dateMeta)})</span>`;
+}
+
+function renderWeatherDay(prefix, dayObj) {
+  if (!dayObj) return;
+  updateWeatherDayLabel(prefix, dayObj.date);
+  const meta = getWeatherMeta(dayObj.weatherCode);
+  const iconEl = document.getElementById(`w-${prefix}-icon`);
+  const tempEl = document.getElementById(`w-${prefix}-temp`);
+  const diffEl = document.getElementById(`w-${prefix}-diff`);
+  const feelsEl = document.getElementById(`w-${prefix}-feels`);
+  const rainEl = document.getElementById(`w-${prefix}-rain`);
+
+  if (iconEl) {
+    iconEl.textContent = meta.icon;
+    iconEl.title = meta.label;
+  }
+  if (tempEl) {
+    tempEl.textContent = `${dayObj.tempMin}° – ${dayObj.tempMax}°C`;
+  }
+  if (diffEl) {
+    diffEl.textContent = `溫差 ${dayObj.tempDiff}°`;
+    diffEl.className = `w-chip ${dayObj.tempDiff >= 8 ? "diff-high" : "diff"}`;
+  }
+  if (feelsEl) {
+    feelsEl.textContent = `體感 ${dayObj.appMin}°–${dayObj.appMax}°C`;
+  }
+  if (rainEl) {
+    rainEl.textContent = `☔ ${dayObj.rainProb}%`;
+    rainEl.className = `w-chip ${dayObj.rainProb >= 50 ? "rain-high" : "rain-low"}`;
+  }
+}
+
+function renderWeather(weather) {
+  if (!weather) return;
+
+  const locNameEl = document.getElementById("weather-loc-name");
+  const curPillEl = document.getElementById("weather-current-pill");
+  const refreshBtn = document.getElementById("weather-refresh-btn");
+
+  if (locNameEl && weather.location && weather.location.name) {
+    locNameEl.textContent = weather.location.name;
+  }
+
+  if (weather.today) renderWeatherDay("today", weather.today);
+  if (weather.tomorrow) renderWeatherDay("tomorrow", weather.tomorrow);
+
+  if (curPillEl) {
+    if (weather.current && weather.current.temp !== null) {
+      const appPart = weather.current.apparent !== null ? `（體感 ${weather.current.apparent}°）` : "";
+      curPillEl.textContent = `目前 ${weather.current.temp}°C${appPart}`;
+      curPillEl.classList.remove("hidden");
+    } else {
+      curPillEl.classList.add("hidden");
+    }
+  }
+
+  if (refreshBtn) {
+    const updatedNote = weather.lastUpdated ? `最後更新：${weather.lastUpdated}` : "點擊更新天氣";
+    refreshBtn.title = weather.error ? `${updatedNote}（${weather.error}）` : updatedNote;
+  }
+
+  if (weather.error) {
+    showWeatherMsg(weather.error, false);
+  }
+}
+
+function initWeatherUI() {
+  const locBtn = document.getElementById("weather-loc-btn");
+  const settingsEl = document.getElementById("weather-settings");
+  const closeBtn = document.getElementById("weather-close-btn");
+  const cityInput = document.getElementById("weather-city-input");
+  const searchBtn = document.getElementById("weather-search-btn");
+  const geoBtn = document.getElementById("weather-geo-btn");
+  const resultsEl = document.getElementById("weather-search-results");
+  const refreshBtn = document.getElementById("weather-refresh-btn");
+
+  if (!locBtn || !settingsEl) return;
+
+  updateWeatherDayLabel("today", "");
+  updateWeatherDayLabel("tomorrow", "");
+
+  const triggerRefreshWeather = () => {
+    if (refreshBtn) refreshBtn.disabled = true;
+    sendBgMessage(
+      { action: "refreshWeather" },
+      {
+        onFinally: () => {
+          if (refreshBtn) refreshBtn.disabled = false;
+        },
+        onSuccess: (res) => {
+          renderWeather(res);
+          if (res && !res.error) showWeatherMsg("天氣已更新。", true);
+        }
+      }
+    );
+  };
+
+  chrome.storage.local.get(["scholarWeather"], ({ scholarWeather }) => {
+    if (scholarWeather) {
+      renderWeather(scholarWeather);
+    }
+    const staleMs = 60 * 60 * 1000;
+    const isStale = !scholarWeather || !scholarWeather.today || !scholarWeather.fetchedAt || (Date.now() - scholarWeather.fetchedAt > staleMs);
+    if (isStale) {
+      triggerRefreshWeather();
+    }
+  });
+
+  locBtn.addEventListener("click", () => {
+    const isNowOpen = !settingsEl.classList.toggle("hidden");
+    if (isNowOpen) {
+      showWeatherMsg("");
+      cityInput.focus();
+    }
+  });
+
+  closeBtn.addEventListener("click", () => {
+    settingsEl.classList.add("hidden");
+  });
+
+  refreshBtn.addEventListener("click", triggerRefreshWeather);
+
+  const runCitySearch = () => {
+    const q = cityInput.value.trim();
+    if (!q) {
+      showWeatherMsg("請輸入城市名稱（例如 台北、東京、Melbourne）。");
+      cityInput.focus();
+      return;
+    }
+    searchBtn.disabled = true;
+    searchBtn.textContent = "搜尋中";
+    showWeatherMsg("");
+    resultsEl.innerHTML = "";
+    resultsEl.classList.add("hidden");
+
+    sendBgMessage(
+      { action: "searchWeatherCity", query: q },
+      {
+        onFinally: () => {
+          searchBtn.disabled = false;
+          searchBtn.textContent = "搜尋";
+        },
+        onError: () => showWeatherMsg("搜尋連線失敗，請再試一次。"),
+        onSuccess: (res) => {
+          if (!res || res.error) {
+            showWeatherMsg(res?.error || "搜尋失敗。");
+            return;
+          }
+          const list = Array.isArray(res.results) ? res.results : [];
+          if (list.length === 0) {
+            showWeatherMsg("找不到相符的城市，請試試英文地名或更精簡的關鍵字。");
+            return;
+          }
+          resultsEl.innerHTML = "";
+          list.forEach((city) => {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "weather-city-option";
+            const parts = [city.name, city.admin1, city.country].filter(Boolean);
+            btn.textContent = parts.join(", ");
+            btn.addEventListener("click", () => {
+              showWeatherMsg(`正在載入 ${city.name} 天氣...`, true);
+              sendBgMessage(
+                {
+                  action: "setWeatherLocation",
+                  location: {
+                    name: city.name,
+                    latitude: city.latitude,
+                    longitude: city.longitude,
+                    isAuto: false
+                  }
+                },
+                {
+                  onSuccess: (wRes) => {
+                    renderWeather(wRes);
+                    if (wRes && !wRes.error) {
+                      resultsEl.classList.add("hidden");
+                      settingsEl.classList.add("hidden");
+                    }
+                  }
+                }
+              );
+            });
+            resultsEl.appendChild(btn);
+          });
+          resultsEl.classList.remove("hidden");
+          showWeatherMsg("請點選上方城市完成切換。", true);
+        }
+      }
+    );
+  };
+
+  searchBtn.addEventListener("click", runCitySearch);
+  cityInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      runCitySearch();
+    }
+  });
+
+  geoBtn.addEventListener("click", () => {
+    if (!navigator.geolocation) {
+      showWeatherMsg("此瀏覽器不支援定位功能，請改用城市搜尋。");
+      return;
+    }
+    geoBtn.disabled = true;
+    geoBtn.textContent = "定位中...";
+    showWeatherMsg("");
+
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const lat = Number(pos.coords.latitude.toFixed(4));
+        const lon = Number(pos.coords.longitude.toFixed(4));
+        sendBgMessage(
+          {
+            action: "setWeatherLocation",
+            location: {
+              name: "目前位置",
+              latitude: lat,
+              longitude: lon,
+              isAuto: true
+            }
+          },
+          {
+            onFinally: () => {
+              geoBtn.disabled = false;
+              geoBtn.textContent = "🎯 自動定位";
+            },
+            onSuccess: (wRes) => {
+              renderWeather(wRes);
+              if (wRes && !wRes.error) {
+                resultsEl.classList.add("hidden");
+                settingsEl.classList.add("hidden");
+              }
+            }
+          }
+        );
+      },
+      (err) => {
+        geoBtn.disabled = false;
+        geoBtn.textContent = "🎯 自動定位";
+        const msg = err && err.code === 1
+          ? "未授與定位權限，可改用左側輸入城市名稱搜尋。"
+          : "無法取得目前定位，請改用城市名稱搜尋。";
+        showWeatherMsg(msg);
+      },
+      { timeout: 8000, maximumAge: 600000 }
+    );
+  });
+}
+
 document.addEventListener("DOMContentLoaded", () => {
   initConferencesUI();
+  initWeatherUI();
 
   const settingsBtn = document.getElementById("settings-btn");
   const settingsPanel = document.getElementById("settings-panel");

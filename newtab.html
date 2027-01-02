@@ -8,10 +8,13 @@
 </head>
 <body>
   <div class="container">
-    <form class="search-box" action="https://www.google.com/search" method="GET">
-      <input type="text" name="q" placeholder="搜尋 Google 或輸入網址..." autocomplete="off" />
-      <button type="submit">搜尋</button>
-    </form>
+    <div class="top-bar">
+      <form class="search-box" action="https://www.google.com/search" method="GET">
+        <input type="text" name="q" placeholder="搜尋 Google 或輸入網址..." autocomplete="off" />
+        <button type="submit">搜尋</button>
+      </form>
+      <div class="version-badge">beta v1.2</div>
+    </div>
 
     <div class="dashboard-layout">
       <!-- 左側：研討會多 Program 截稿倒數計時器 -->
@@ -164,6 +167,58 @@
         </div>
       </aside>
     </div>
+
+    <!-- 三欄下方：獨立極細橫幅天氣列（Open-Meteo 免 Key） -->
+    <section id="weather-strip" class="card weather-strip" aria-label="當地今日與明日天氣">
+      <div class="weather-bar">
+        <button id="weather-loc-btn" type="button" class="weather-loc-btn" title="點擊切換城市或自動定位">
+          📍 <span id="weather-loc-name">台北</span> ▾
+        </button>
+
+        <div id="weather-days-wrap" class="weather-days-wrap">
+          <div class="weather-day" id="weather-today">
+            <span class="w-day-tag" id="w-today-label">今日</span>
+            <span class="w-icon" id="w-today-icon">⛅</span>
+            <span class="w-temp" id="w-today-temp">--° – --°C</span>
+            <span class="w-chip diff" id="w-today-diff">溫差 --°</span>
+            <span class="w-feels" id="w-today-feels">體感 --°–--°C</span>
+            <span class="w-chip rain-low" id="w-today-rain">☔ --%</span>
+          </div>
+
+          <span class="weather-sep" aria-hidden="true">|</span>
+
+          <div class="weather-day" id="weather-tomorrow">
+            <span class="w-day-tag" id="w-tomorrow-label">明日</span>
+            <span class="w-icon" id="w-tomorrow-icon">⛅</span>
+            <span class="w-temp" id="w-tomorrow-temp">--° – --°C</span>
+            <span class="w-chip diff" id="w-tomorrow-diff">溫差 --°</span>
+            <span class="w-feels" id="w-tomorrow-feels">體感 --°–--°C</span>
+            <span class="w-chip rain-low" id="w-tomorrow-rain">☔ --%</span>
+          </div>
+        </div>
+
+        <div class="weather-right">
+          <span id="weather-current-pill" class="weather-current-pill hidden"></span>
+          <button id="weather-refresh-btn" type="button" class="weather-icon-btn" title="更新天氣">↻</button>
+        </div>
+      </div>
+
+      <!-- 展開式地點切換列 -->
+      <div id="weather-settings" class="weather-settings hidden">
+        <div class="weather-settings-row">
+          <input type="text" id="weather-city-input" placeholder="輸入城市名稱（如 台北、Tokyo、Melbourne）..." />
+          <button id="weather-search-btn" type="button" class="btn primary mini-btn">搜尋</button>
+          <button id="weather-geo-btn" type="button" class="btn secondary mini-btn">🎯 自動定位</button>
+          <button id="weather-close-btn" type="button" class="btn secondary mini-btn">關閉</button>
+        </div>
+        <div id="weather-search-results" class="weather-search-results hidden"></div>
+        <div class="weather-settings-foot">
+          <span id="weather-msg" class="weather-msg"></span>
+          <span class="weather-credit">資料來源：<a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a></span>
+        </div>
+      </div>
+    </section>
+
   </div>
 
   <script src="newtab.js"></script>
